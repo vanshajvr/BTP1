@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# generated: rebuild with make phase1 / make phase2 (later: make results)
+results/
+figures/
