@@ -169,6 +169,7 @@ class Plant:
         self.pos = np.zeros(N_CMD)
         self.d = np.zeros(N_RACKS + 1)
         self.t = 0.0
+        self.stuck: dict[int, float] = {}   # actuator index -> frozen position (fault, hidden from controllers)
 
     def reset(self, pos, Q, T_fw) -> dict:
         lo, hi, _ = actuator_limits(self.p)
@@ -176,11 +177,18 @@ class Plant:
         self.d = np.append(np.asarray(Q, float), T_fw)
         self.x = steady_state(self.pos, self.d, self.p, self.lay)
         self.t = 0.0
+        self.stuck = {}
         return self.measure()
+
+    def stick(self, index: int) -> None:
+        """Fault: actuator `index` freezes at its current position."""
+        self.stuck[index] = float(self.pos[index])
 
     def step(self, cmd, Q, T_fw) -> dict:
         self.d = np.append(np.asarray(Q, float), T_fw)
         self.pos = apply_actuators(self.pos, cmd, self.p, self.lay.dt)
+        for i, v in self.stuck.items():
+            self.pos[i] = v
         self.x = advance(self.x, self.pos, self.d, self.p, self.lay)
         self.t += self.lay.dt
         return self.measure()

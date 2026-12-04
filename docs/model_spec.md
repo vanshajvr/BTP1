@@ -32,7 +32,8 @@ Flow split sums to total; equal header dp per branch; pump curve balance; equal 
 
 ## Open decisions
 - D1 (resolved 2026-12-04): all three strands in Python, one shared plant.
-- D2: time handling. RL episode length and action repeat; MPC at 1 s or 5 s with hold.
+- D2 (provisional 2026-12-04): 1800 s episodes at dt = 1 s for every scenario and controller. Still open: RL action repeat; MPC at 1 s or 5 s with hold.
 - D3: facility water temperature. A disturbance (current) or a 7th command (a supply set point)? With T_fw as a disturbance, controllers only trade pump energy against temperature, so energy differences will be small. Making it a command adds the larger chiller trade-off but also extends the scope beyond the CDU.
 - D4: coolant (water vs PG25) and a datasheet GPU limit in place of the assumed 85 C.
 - D5: flow-dependent transport delay (more realistic, harder for MPC).
+- D6: the operating objective. With the nominal commands no test scenario exceeds 85 C (worst peak 79.5 C), so "stay safe" alone is trivial. Proposed: minimise pump plus facility-pump energy subject to GPU lump temperature <= 85 C, which pushes every controller to run near the limit. The lean open-loop reference (constant pump speed 0.395, 80 C at nominal load) shows the tension: pump energy falls 6x but spikes reach 107 C. All three strands must use the same objective and weights.

@@ -66,6 +66,11 @@ PARAMS: dict[str, Param] = {
     "w_rate": Param(0.10, "1/s", A, "Pump speed slew limit (VFD ramp)."),
     "v_rate": Param(1 / 30, "1/s", A, "Primary valve stroke 30 s full travel."),
     "u_rate": Param(1 / 20, "1/s", A, "Rack valve stroke 20 s full travel."),
+    # ---- sensor noise (used by the simulation harness, not by the physics) -
+    "noise_T": Param(0.1, "K (1 sigma)", A, "Temperature sensors (RTD/thermistor class). Check against a sensor datasheet."),
+    "noise_flow_rel": Param(0.02, "- (1 sigma)", A, "Flow meters, relative."),
+    "noise_dp_rel": Param(0.01, "- (1 sigma)", A, "Differential pressure, relative."),
+    "noise_Q_rel": Param(0.01, "- (1 sigma)", A, "Rack power from PDU metering, relative."),
     # ---- limits used by metrics / controllers (not by the physics) ---------
     "T_gpu_max": Param(85.0, "C", A, "GPU lump temperature limit. Replace with a datasheet value."),
 }
