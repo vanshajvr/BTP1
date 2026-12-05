@@ -104,4 +104,6 @@ def test_frozen_config_reproduces_a_tuning_score():
     assert same_plants(fz["provenance"]["robust_tuning"]["plants"], tuning_plants())   # decision D8
     name = "tune_bursts"
     m = compute(simulate(MPC(fz["controller"]), tuning(name), seed=0))
-    assert np.isclose(episode_cost(m), fz["provenance"]["best"]["per_scenario"][name]["J"], rtol=1e-3)  # OSQP tolerance differs ~1e-5 across machines
+    # The QP solver (OSQP) stops at a tolerance and its iterates depend on the platform's floating-point order,
+    # so the same config scores ~1e-5 apart on different machines; 1e-3 still catches any real change.
+    assert np.isclose(episode_cost(m), fz["provenance"]["best"]["per_scenario"][name]["J"], rtol=1e-3)

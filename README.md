@@ -1,6 +1,6 @@
 # BTP: PID vs MPC vs RL for AI data-centre liquid cooling
 
-Shared Python plant for the three controller strands: a 4-rack direct-to-chip loop on one CDU. Status: **Phases 1-5 done** (plant; harness, scenarios, metrics; frozen PID v1 and v2; frozen MPC; frozen RL/SAC). Next: Phase 6 (comparison). Agreed decisions D1-D8: `docs/model_spec.md`. Every parameter is still a placeholder (`docs/parameters.md`).
+Shared Python plant for the three controller strands: a 4-rack direct-to-chip loop on one CDU. Status: **Phases 1-6 done** (plant; harness, scenarios, metrics; frozen PID v1 and v2; frozen MPC; frozen RL/SAC; comparison, matched-temperature energy, sensitivity, failure analysis in `docs/comparison.md`). Next: Phase 7 (paper and viva). Agreed decisions D1-D8: `docs/model_spec.md`. Every parameter is still a placeholder (`docs/parameters.md`).
 
 ## Setup
 Use **Python 3.11 to 3.13** (3.15 has no prebuilt wheels yet for the MPC solvers osqp/qdldl).
@@ -17,6 +17,8 @@ make tune-mpc  # re-run the MPC tuning (tuning set only, ~20 min on 2 cores); re
 make phase4    # frozen MPC vs PID v2, forecast value, horizon sweep: results/phase4_mpc.md, figures/phase4_mpc.png
 make train-rl  # re-train SAC: 5 seeds x 300k decisions, ~5 h on 2 cores; rewrites configs/rl.json and models/
 make phase5    # frozen RL vs MPC vs PID v2, every seed, learning curves: results/phase5_rl.md, figures/phase5_*.png
+make phase6    # final comparison, matched-temperature fronts, +-20 % sensitivity, failure figure (~17 min on 2 cores)
+make results   # every reported table and figure, Phases 1-6 (about 30 min); held-out runs are logged
 make params    # regenerate docs/parameters.md
 ```
 

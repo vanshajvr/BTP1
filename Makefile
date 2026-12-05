@@ -1,4 +1,4 @@
-.PHONY: test phase1 phase2 phase3 phase4 phase5 tune-pid tune-mpc train-rl params
+.PHONY: test phase1 phase2 phase3 phase4 phase5 phase6 results tune-pid tune-mpc train-rl params
 test:
 	python -m pytest -q
 params:
@@ -20,3 +20,7 @@ train-rl:
 	python scripts/phase5_train.py
 phase5:
 	python scripts/phase5_report.py
+phase6:
+	python scripts/phase6_report.py
+# every reported table and figure, from the frozen controllers (about 30 min on 2 cores; held-out runs are logged)
+results: phase1 phase2 phase3 phase4 phase5 phase6
