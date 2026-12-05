@@ -1,0 +1,309 @@
+{
+ "frozen": "2026-12-05",
+ "note": "Trained on sim.scenarios.sample_training only; selected on the tuning set. Re-run scripts/phase5_train.py to reproduce; never retrain after looking at test results.",
+ "env_cfg": {
+  "action_mode": "absolute",
+  "max_step_frac": 1.0,
+  "reward_scale": 1000.0,
+  "margin_K": 0.0,
+  "margin_w": 0.0,
+  "smooth_w": 0.0,
+  "reward_floor": 200
+ },
+ "sac": {
+  "learning_rate": 0.0003,
+  "buffer_size": 1000000,
+  "batch_size": 256,
+  "gamma": 0.98,
+  "tau": 0.005,
+  "learning_starts": 10000,
+  "train_freq": 1,
+  "gradient_steps": 1,
+  "ent_coef": "auto_0.1",
+  "net_arch": [
+   256,
+   256
+  ]
+ },
+ "steps_per_seed": 300000,
+ "eval_every": 10000,
+ "n_seeds": 5,
+ "selected_seed": 1,
+ "selected_model": "models/rl_sac.npz",
+ "reference_tuning_J": {
+  "pid_v2": 2.455162031936134,
+  "mpc": 1.1285340355101214
+ },
+ "seeds": [
+  {
+   "seed": 0,
+   "tuning_J": 2.059115493726589,
+   "step": 180000,
+   "wall_s": 4267.25528883934,
+   "model": "models/rl_sac_seed0.npz",
+   "history": "models/rl_sac_seed0_history.json",
+   "per_scenario": {
+    "tune_nominal": {
+     "J": 0.18700249425131377,
+     "peak_T": 81.91306031171793,
+     "Ks_above": 0.0,
+     "E_kWh": 0.14178915639758344
+    },
+    "tune_spike": {
+     "J": 0.3215301781684437,
+     "peak_T": 83.73428751265956,
+     "Ks_above": 0.0,
+     "E_kWh": 0.24979853903497462
+    },
+    "tune_bursts": {
+     "J": 0.28183669351457363,
+     "peak_T": 80.96072572067685,
+     "Ks_above": 0.0,
+     "E_kWh": 0.18567359873818962
+    },
+    "tune_ramp": {
+     "J": 0.2028024616034081,
+     "peak_T": 82.18456330085363,
+     "Ks_above": 0.0,
+     "E_kWh": 0.16230176856650813
+    },
+    "tune_hot_water": {
+     "J": 0.2941250893394016,
+     "peak_T": 82.02670492012768,
+     "Ks_above": 0.0,
+     "E_kWh": 0.24085868861463422
+    },
+    "tune_pump": {
+     "J": 0.24786191891081474,
+     "peak_T": 80.97334576642453,
+     "Ks_above": 0.0,
+     "E_kWh": 0.19590599668738384
+    },
+    "tune_stuck_valve": {
+     "J": 0.3451767808896206,
+     "peak_T": 83.23379480299197,
+     "Ks_above": 0.0,
+     "E_kWh": 0.27650983237461607
+    }
+   }
+  },
+  {
+   "seed": 1,
+   "tuning_J": 1.5611839427350287,
+   "step": 200000,
+   "wall_s": 4258.552614450455,
+   "model": "models/rl_sac_seed1.npz",
+   "history": "models/rl_sac_seed1_history.json",
+   "per_scenario": {
+    "tune_nominal": {
+     "J": 0.1274204777721671,
+     "peak_T": 80.8700140002143,
+     "Ks_above": 0.0,
+     "E_kWh": 0.1145694399767738
+    },
+    "tune_spike": {
+     "J": 0.276601626896077,
+     "peak_T": 83.90199856404345,
+     "Ks_above": 0.0,
+     "E_kWh": 0.21264504762812156
+    },
+    "tune_bursts": {
+     "J": 0.18061090789760528,
+     "peak_T": 81.1614014678142,
+     "Ks_above": 0.0,
+     "E_kWh": 0.1336175470436885
+    },
+    "tune_ramp": {
+     "J": 0.15544985458849625,
+     "peak_T": 81.08530743271405,
+     "Ks_above": 0.0,
+     "E_kWh": 0.13893506596450844
+    },
+    "tune_hot_water": {
+     "J": 0.198436336770633,
+     "peak_T": 81.1818225693245,
+     "Ks_above": 0.0,
+     "E_kWh": 0.17685774367909524
+    },
+    "tune_pump": {
+     "J": 0.18330397482440705,
+     "peak_T": 81.33468103814779,
+     "Ks_above": 0.0,
+     "E_kWh": 0.16246501967811408
+    },
+    "tune_stuck_valve": {
+     "J": 0.31102102816433363,
+     "peak_T": 84.63038873838678,
+     "Ks_above": 0.0,
+     "E_kWh": 0.23482546006679889
+    }
+   }
+  },
+  {
+   "seed": 2,
+   "tuning_J": 2.108584486355991,
+   "step": 200000,
+   "wall_s": 4294.163159370422,
+   "model": "models/rl_sac_seed2.npz",
+   "history": "models/rl_sac_seed2_history.json",
+   "per_scenario": {
+    "tune_nominal": {
+     "J": 0.1873376223497464,
+     "peak_T": 78.87740930955815,
+     "Ks_above": 0.0,
+     "E_kWh": 0.15464200295822592
+    },
+    "tune_spike": {
+     "J": 0.3469827794180433,
+     "peak_T": 84.8980854141653,
+     "Ks_above": 0.0,
+     "E_kWh": 0.2596998341663043
+    },
+    "tune_bursts": {
+     "J": 0.2985941324324778,
+     "peak_T": 81.36653369686033,
+     "Ks_above": 0.0,
+     "E_kWh": 0.1855109211182755
+    },
+    "tune_ramp": {
+     "J": 0.2114677060344074,
+     "peak_T": 80.91806195438922,
+     "Ks_above": 0.0,
+     "E_kWh": 0.17865571499504773
+    },
+    "tune_hot_water": {
+     "J": 0.25239743970470063,
+     "peak_T": 80.2082721103153,
+     "Ks_above": 0.0,
+     "E_kWh": 0.21764719293621607
+    },
+    "tune_pump": {
+     "J": 0.22387460794934713,
+     "peak_T": 80.25303263448609,
+     "Ks_above": 0.0,
+     "E_kWh": 0.19397552946105928
+    },
+    "tune_stuck_valve": {
+     "J": 0.40324006609478097,
+     "peak_T": 84.78108152459406,
+     "Ks_above": 0.0,
+     "E_kWh": 0.31203858415321506
+    }
+   }
+  },
+  {
+   "seed": 3,
+   "tuning_J": 2.127360958118947,
+   "step": 300000,
+   "wall_s": 4306.390002965927,
+   "model": "models/rl_sac_seed3.npz",
+   "history": "models/rl_sac_seed3_history.json",
+   "per_scenario": {
+    "tune_nominal": {
+     "J": 0.19520931971904218,
+     "peak_T": 81.08892751968705,
+     "Ks_above": 0.0,
+     "E_kWh": 0.17076550330270968
+    },
+    "tune_spike": {
+     "J": 0.3318636143656152,
+     "peak_T": 83.10853207932696,
+     "Ks_above": 0.0,
+     "E_kWh": 0.28459791219234526
+    },
+    "tune_bursts": {
+     "J": 0.3013376280171183,
+     "peak_T": 84.58787026335558,
+     "Ks_above": 0.0,
+     "E_kWh": 0.18346662103431208
+    },
+    "tune_ramp": {
+     "J": 0.2196298871246702,
+     "peak_T": 83.63082069334646,
+     "Ks_above": 0.0,
+     "E_kWh": 0.19104998210250784
+    },
+    "tune_hot_water": {
+     "J": 0.27196523116320187,
+     "peak_T": 83.69947185058416,
+     "Ks_above": 0.0,
+     "E_kWh": 0.2396571287437934
+    },
+    "tune_pump": {
+     "J": 0.24859867189787432,
+     "peak_T": 83.07688148746291,
+     "Ks_above": 0.0,
+     "E_kWh": 0.22113584435720338
+    },
+    "tune_stuck_valve": {
+     "J": 0.402184048994231,
+     "peak_T": 83.28179344891596,
+     "Ks_above": 0.0,
+     "E_kWh": 0.3419419578433676
+    }
+   }
+  },
+  {
+   "seed": 4,
+   "tuning_J": 2.093704284149517,
+   "step": 300000,
+   "wall_s": 4277.213715791702,
+   "model": "models/rl_sac_seed4.npz",
+   "history": "models/rl_sac_seed4_history.json",
+   "per_scenario": {
+    "tune_nominal": {
+     "J": 0.24559983242615008,
+     "peak_T": 79.67597778887246,
+     "Ks_above": 0.0,
+     "E_kWh": 0.13988307115900328
+    },
+    "tune_spike": {
+     "J": 0.32838877321535803,
+     "peak_T": 83.90701881753239,
+     "Ks_above": 0.0,
+     "E_kWh": 0.23769955412848354
+    },
+    "tune_bursts": {
+     "J": 0.2686331923483663,
+     "peak_T": 82.21962947374989,
+     "Ks_above": 0.0,
+     "E_kWh": 0.1658595298227637
+    },
+    "tune_ramp": {
+     "J": 0.25190026190251025,
+     "peak_T": 81.58297270853316,
+     "Ks_above": 0.0,
+     "E_kWh": 0.16348772394604083
+    },
+    "tune_hot_water": {
+     "J": 0.2598608980302649,
+     "peak_T": 82.22062966535094,
+     "Ks_above": 0.0,
+     "E_kWh": 0.2024013578963898
+    },
+    "tune_pump": {
+     "J": 0.26204201765878843,
+     "peak_T": 80.65444862632226,
+     "Ks_above": 0.0,
+     "E_kWh": 0.19331398170216213
+    },
+    "tune_stuck_valve": {
+     "J": 0.3475840841023124,
+     "peak_T": 83.51514625626572,
+     "Ks_above": 0.0,
+     "E_kWh": 0.25457262020864135
+    }
+   }
+  }
+ ],
+ "provenance": {
+  "algorithm": "SAC (Haarnoja et al. 2018), stable-baselines3, default network and optimiser settings",
+  "training_data": "sim.scenarios.sample_training (5 families incl. stuck valve) x sim.uncertainty.sample_plant (+-20 %), sensor noise on; never tuning/test/OOD/held-out cases",
+  "selection": "best checkpoint per seed on the robust tuning objective (D8), then best seed",
+  "cost_weights": {
+   "energy": 1.0,
+   "overshoot": 0.01,
+   "travel": 0.002
+  }
+ }
+}

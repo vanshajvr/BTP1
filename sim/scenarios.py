@@ -10,7 +10,7 @@ Time grid: k = 0..n-1, t = k*dt, inputs held over [t, t + dt).
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -33,6 +33,7 @@ RANDOMIZATION = dict(
     T_fw=(26.0, 34.0),           # C, start and end of any facility-water change
     pump_degradation=(0.0, 0.10),  # fractional loss of shut-off head
     noise_scale=(0.5, 2.0),      # multiplier on the sensor noise in params.py
+    stuck_t_fault=(200.0, 1400.0),  # s, time a rack valve freezes (stuck-valve family, added in Phase 5)
 )
 
 
@@ -207,11 +208,21 @@ def scenario_fingerprint(sc: Scenario) -> str:
 
 
 def sample_training(rng: np.random.Generator) -> Scenario:
-    """Random scenario inside RANDOMIZATION, for RL training (and nothing else)."""
+    """Random scenario inside RANDOMIZATION, for RL training (and nothing else).
+
+    Five families, equally likely. The stuck-valve family was added in Phase 5 (2026-12-05) because PID and
+    MPC were tuned on a stuck-valve case (decision D7); without it RL would be the only controller never shown
+    that fault. Its rack, fault time and underlying load pattern are random, so it does not copy any fixed case.
+    """
     R = RANDOMIZATION
     u = lambda key: float(rng.uniform(*R[key]))  # noqa: E731
     seed = int(rng.integers(1_000_000, 2_000_000))
-    kind = rng.choice(["spike", "bursts", "hot_water", "pump"])
+    kind = rng.choice(["spike", "bursts", "hot_water", "pump", "stuck"])
+    if kind == "stuck":
+        rack, t_fault = int(rng.integers(N_RACKS)), u("stuck_t_fault")
+        base = _spike_or_bursts(rng, seed, "train_stuck")
+        return replace(base, events=(Event(t_fault, "stick", index=2 + rack),),
+                       meta={**base.meta, "stuck_rack": rack, "stuck_t_fault": t_fault})
     if kind == "spike":
         return spike("train_spike", "train", seed, int(rng.integers(N_RACKS)), u("spike_rel"),
                      t_on=float(rng.uniform(100, 900)), dur=u("spike_dur"), base=u("base_load"), T_fw=u("T_fw"))
@@ -224,6 +235,16 @@ def sample_training(rng: np.random.Generator) -> Scenario:
         return hot_water("train_hot_water", "train", seed, T0, float(rng.uniform(T0, hi)), base=u("base_load"))
     return pump_degradation("train_pump", "train", seed, u("pump_degradation"),
                             t_fault=float(rng.uniform(200, 1200)), base=u("base_load"))
+
+
+def _spike_or_bursts(rng, seed, name) -> Scenario:
+    R = RANDOMIZATION
+    u = lambda key: float(rng.uniform(*R[key]))  # noqa: E731
+    if rng.random() < 0.5:
+        return spike(name, "train", seed, int(rng.integers(N_RACKS)), u("spike_rel"),
+                     t_on=float(rng.uniform(100, 1500)), dur=u("spike_dur"), base=u("base_load"), T_fw=u("T_fw"))
+    return bursts(name, "train", seed, u("burst_low"), u("burst_high"), u("burst_period"), u("burst_duty"),
+                  T_fw=u("T_fw"), stagger=float(rng.uniform(0, 3)), noise_scale=u("noise_scale"))
 
 
 def all_fixed() -> list[Scenario]:

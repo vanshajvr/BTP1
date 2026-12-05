@@ -42,5 +42,7 @@ Flow split sums to total; equal header dp per branch; pump curve balance; equal 
 
 - D8 (2026-12-05): robust tuning for all controllers. Tuning objectives average the shared cost over the nominal plant and two seeded perturbed plants (each ASSUMED plant parameter scaled within +-20 %, `sim/uncertainty.py`); PID v1, v2 and MPC are tuned this way with the same budget, and RL trains on randomly perturbed plants from the same ranges. Triggered by a tuning-side check: the nominally tuned MPC kept a 1 K margin and overshot under model mismatch, while PID v2 did not. Phase 6 sensitivity uses one-at-a-time +-20 % and a different seed.
 
+- Phase 5 RL design notes (2026-12-05, inside the RL strand, no shared decision changed): RL training scenarios gain a stuck-valve family (random rack, time and load pattern) because PID and MPC were tuned on a stuck-valve case; the RL reward is the shared stage cost, capped below per decision so early random exploration does not swamp the critic (selection always uses the uncapped cost). Details and pilots: `docs/rl.md`.
+
 ## Still open
 - Ownership of the shared plant and harness among the co-authors; guide review of the spec (Phase 0 gate).

@@ -34,3 +34,16 @@ def tuning_plants() -> list[dict | None]:
     """Nominal plant (None) followed by the fixed seeded perturbed plants used by every tuning objective."""
     rng = np.random.default_rng(TUNING_SEED)
     return [None] + [sample_plant(rng) for _ in range(N_TUNING_PLANTS)]
+
+
+def same_plants(a, b, rtol: float = 1e-12) -> bool:
+    """Plant lists equal up to floating-point round-off. Derived nominal parameters can differ in the last
+    bit between platforms (libm), so a frozen config written on one machine must still match on another."""
+    if len(a) != len(b):
+        return False
+    for x, y in zip(a, b):
+        if (x is None) != (y is None):
+            return False
+        if x is not None and (set(x) != set(y) or not all(np.isclose(x[k], y[k], rtol=rtol, atol=0) for k in x)):
+            return False
+    return True
