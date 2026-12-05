@@ -61,7 +61,7 @@ def compute(log, T_limit: float = 85.0, cycle_threshold: float = 2.0, warmup_s: 
     T = log["T_gpu"][k0:]
     over = np.clip(T - T_limit, 0, None)
     pos = log["pos"]
-    travel = np.abs(np.diff(pos, axis=0)).sum(axis=0)
+    travel = np.abs(np.diff(pos[max(k0 - 1, 0):], axis=0)).sum(axis=0)   # moves inside the scored window
     n_cyc, max_swing = thermal_cycles(T, cycle_threshold)
     kwh = lambda P: float(np.sum(P[k0:]) * dt / 3600.0)  # noqa: E731
     cs = log["compute_s"]

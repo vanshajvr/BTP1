@@ -70,8 +70,11 @@ def make_forecast(mode: str, sc: Scenario, k: int, horizon: int, meas: dict):
 
 
 def simulate(controller: Controller, sc: Scenario, seed: int = 0, forecast: str = "persistence",
-             horizon: int = 60, noise: bool = True, init_pos=NOMINAL_POS) -> RunLog:
-    p = values()                                    # fresh copy: faults never leak between runs
+             horizon: int = 60, noise: bool = True, init_pos=NOMINAL_POS,
+             plant_overrides: dict | None = None) -> RunLog:
+    """plant_overrides: true-plant parameters that differ from the design values (mismatch and
+    robustness tests). Controllers are never told; their Context still carries the design values."""
+    p = values(plant_overrides)                     # fresh copy: faults never leak between runs
     pl = Plant(params=p, dt=sc.dt)
     rng = np.random.default_rng([sc.seed, seed])    # sensor noise stream
     pl.reset(init_pos, sc.Q[0], sc.T_fw[0])

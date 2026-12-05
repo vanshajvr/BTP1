@@ -1,14 +1,16 @@
 # BTP: PID vs MPC vs RL for AI data-centre liquid cooling
 
-Shared Python plant for the three controller strands: a 4-rack direct-to-chip loop on one CDU. Status: **Phase 1 (plant) and Phase 2 (harness, scenarios, metrics) done**; next is Phase 3 (PID). Every parameter is still a placeholder (`docs/parameters.md`).
+Shared Python plant for the three controller strands: a 4-rack direct-to-chip loop on one CDU. Status: **Phases 1-3 done** (plant; harness, scenarios, metrics; frozen PID v1). Next: Phase 4 (MPC) and Phase 5 (RL). Every parameter is still a placeholder (`docs/parameters.md`).
 
 ## Setup
 ```
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-make test      # 46 checks (plant physics + harness, metrics, scenario split), about 6 s
+make test      # 60 checks (plant, harness and metrics, PID), about 15 s
 make phase1    # figures/phase1_step_responses.png
 make phase2    # open-loop references on test + OOD: results/, figures/, docs/scenarios.md
+make tune-pid  # re-run the PID tuning (tuning set only, ~2 min); rewrites configs/pid.json
+make phase3    # frozen PID on test + OOD: results/phase3_pid.md, figures/phase3_pid.png
 make params    # regenerate docs/parameters.md
 ```
 
@@ -52,7 +54,9 @@ Report `S.test_set()` and `S.ood_set()` only. RL trains on `S.sample_training(rn
 - `sim/run_sim.py`: closed-loop harness (sensor noise, forecasts, faults, logging)
 - `analysis/metrics.py`: peak and overshoot, time above limit, rainflow thermal cycles, energy, actuator travel, compute time
 - `controllers/baselines.py`: open-loop references (nominal, lean, max cooling)
-- `tests/test_plant.py`, `tests/test_sim.py`: Phase 1 and Phase 2 gate checks
+- `controllers/pid.py`, `controllers/pid_tuning.py`, `configs/pid.json`: PID baseline, tuning procedure, frozen config (see `docs/pid.md`)
+- `analysis/cost.py`: the one cost shared by PID tuning, the MPC objective and the RL reward
+- `tests/test_plant.py`, `tests/test_sim.py`, `tests/test_pid.py`: Phase 1-3 gate checks
 - `docs/model_spec.md`: equations, simplifications, open decisions
 
 ## Ground rules
