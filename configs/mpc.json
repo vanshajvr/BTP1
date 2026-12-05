@@ -1,0 +1,830 @@
+{
+  "frozen": "2026-12-05",
+  "note": "Tuned on sim.scenarios.tuning_set() only. Do not edit by hand; re-run scripts/phase4_tune.py.",
+  "controller": {
+    "margin": 1.3232263784921263,
+    "w_slack": 14.409815879508605,
+    "w_move": 0.02447629202825271,
+    "obs_gain": 0.47948124497958067,
+    "k_heat": 0.18822708253363585,
+    "k_fw": 0.00918101105261656,
+    "Np": 20,
+    "Nc": 3,
+    "Ts": 5
+  },
+  "provenance": {
+    "procedure": "hand defaults -> fixed-budget search on the tuning set (same budget and seed as PID)",
+    "tuning_scenarios": [
+      "tune_nominal",
+      "tune_spike",
+      "tune_bursts",
+      "tune_ramp",
+      "tune_hot_water",
+      "tune_pump",
+      "tune_stuck_valve"
+    ],
+    "robust_tuning": {
+      "decision": "D8",
+      "perturbation": 0.2,
+      "seed": 7,
+      "plants": [
+        null,
+        {
+          "H0": 283.510310393304,
+          "a": 0.579442760193915,
+          "kc": 0.33308228282942315,
+          "kr": 5.340497255977421,
+          "kvf": 1.8401330279289803,
+          "eta_pump": 0.6896528268951029,
+          "Cj": 48.1263673095738,
+          "Cc": 94.79327485766095,
+          "R0": 0.22376555430016368,
+          "UA0": 157.94783698199814,
+          "tau_hx": 13.818194560915881,
+          "mp_max": 17.49830870093394,
+          "M_sup": 103.90439059910207,
+          "M_ret": 112.66911617507236
+        },
+        {
+          "H0": 270.4912119674589,
+          "a": 0.5106994704148985,
+          "kc": 0.35946003401212706,
+          "kr": 6.702388606113008,
+          "kvf": 2.09774338355293,
+          "eta_pump": 0.7173504354436524,
+          "Cj": 53.16740875765438,
+          "Cc": 72.58312433762357,
+          "R0": 0.2090031683418425,
+          "UA0": 130.81228850952854,
+          "tau_hx": 12.214081672641576,
+          "mp_max": 19.314346139684123,
+          "M_sup": 113.64277364698933,
+          "M_ret": 134.42309098872664
+        }
+      ]
+    },
+    "search_space": {
+      "margin": "1 to 6 K below the 85 C limit",
+      "w_slack": "1 to 50 x the shared overshoot price (log-uniform)",
+      "w_move": "1e-4 to 1e-1 quadratic move penalty (log-uniform)",
+      "obs_gain": "0.2 to 0.9 observer correction per second",
+      "k_heat": "0.05 to 2 kW per K per s heat-bias integrator (log-uniform)",
+      "k_fw": "0.005 to 0.2 facility-water bias integrator (log-uniform)",
+      "Np": "8 to 20 decisions (40 to 100 s horizon)"
+    },
+    "seed": 2026,
+    "budget": {
+      "default": 1,
+      "global_latin_hypercube": 48,
+      "local": 15,
+      "total": 64
+    },
+    "cost_weights": {
+      "energy": 1.0,
+      "overshoot": 0.01,
+      "travel": 0.002
+    },
+    "default_candidate": {
+      "J": 1.4031844394934503,
+      "per_scenario": {
+        "tune_nominal": {
+          "J": 0.12315479861239018,
+          "peak_T": 82.22566904466316,
+          "Ks_above": 0.0,
+          "failures": 0,
+          "solve_ms_p95": 21.22818099998938
+        },
+        "tune_spike": {
+          "J": 0.21261298088228475,
+          "peak_T": 82.93270796939673,
+          "Ks_above": 0.0,
+          "failures": 0,
+          "solve_ms_p95": 18.49564515001703
+        },
+        "tune_bursts": {
+          "J": 0.17978682059563783,
+          "peak_T": 82.23136110286998,
+          "Ks_above": 0.0,
+          "failures": 0,
+          "solve_ms_p95": 16.826830849993257
+        },
+        "tune_ramp": {
+          "J": 0.1478491405695033,
+          "peak_T": 82.06252148558853,
+          "Ks_above": 0.0,
+          "failures": 0,
+          "solve_ms_p95": 17.631135449988733
+        },
+        "tune_hot_water": {
+          "J": 0.1811416381604486,
+          "peak_T": 82.08330606909058,
+          "Ks_above": 0.0,
+          "failures": 0,
+          "solve_ms_p95": 22.125592500032102
+        },
+        "tune_pump": {
+          "J": 0.1653509165919837,
+          "peak_T": 82.14604214414162,
+          "Ks_above": 0.0,
+          "failures": 0,
+          "solve_ms_p95": 19.64857499992263
+        },
+        "tune_stuck_valve": {
+          "J": 0.22346029420064895,
+          "peak_T": 82.95290161471632,
+          "Ks_above": 0.0,
+          "failures": 0,
+          "solve_ms_p95": 18.76746904998186
+        }
+      },
+      "per_plant": [
+        {
+          "tune_nominal": {
+            "J": 0.12315479861239018,
+            "peak_T": 82.22566904466316,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 21.22818099998938
+          },
+          "tune_spike": {
+            "J": 0.21261298088228475,
+            "peak_T": 82.93270796939673,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 18.49564515001703
+          },
+          "tune_bursts": {
+            "J": 0.17978682059563783,
+            "peak_T": 82.23136110286998,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 16.826830849993257
+          },
+          "tune_ramp": {
+            "J": 0.1478491405695033,
+            "peak_T": 82.06252148558853,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 17.631135449988733
+          },
+          "tune_hot_water": {
+            "J": 0.1811416381604486,
+            "peak_T": 82.08330606909058,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 22.125592500032102
+          },
+          "tune_pump": {
+            "J": 0.1653509165919837,
+            "peak_T": 82.14604214414162,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 19.64857499992263
+          },
+          "tune_stuck_valve": {
+            "J": 0.22346029420064895,
+            "peak_T": 82.95290161471632,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 18.76746904998186
+          }
+        },
+        {
+          "tune_nominal": {
+            "J": 0.1415029983394892,
+            "peak_T": 82.18362317475716,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 19.610668550041055
+          },
+          "tune_spike": {
+            "J": 0.26993896172684945,
+            "peak_T": 82.89033227080088,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 23.391851700063174
+          },
+          "tune_bursts": {
+            "J": 0.24744748114479576,
+            "peak_T": 83.86249364067233,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 17.669937950006442
+          },
+          "tune_ramp": {
+            "J": 0.179370831029456,
+            "peak_T": 82.12386019895709,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 26.921714499991385
+          },
+          "tune_hot_water": {
+            "J": 0.23840178752635052,
+            "peak_T": 82.04542549679897,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 22.48952300002998
+          },
+          "tune_pump": {
+            "J": 0.22812579534612298,
+            "peak_T": 82.06378950246354,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 18.93013859995563
+          },
+          "tune_stuck_valve": {
+            "J": 0.2938455064149984,
+            "peak_T": 82.86675152961988,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 20.534730599996475
+          }
+        },
+        {
+          "tune_nominal": {
+            "J": 0.12585447146946116,
+            "peak_T": 82.2375609354313,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 20.485769999987724
+          },
+          "tune_spike": {
+            "J": 0.22748022394821704,
+            "peak_T": 82.89371410383002,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 21.098314899978735
+          },
+          "tune_bursts": {
+            "J": 0.25324883958803335,
+            "peak_T": 83.4635693629838,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 18.974072600008192
+          },
+          "tune_ramp": {
+            "J": 0.15428335496284568,
+            "peak_T": 82.07114499312195,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 19.354169299924706
+          },
+          "tune_hot_water": {
+            "J": 0.20002534531361899,
+            "peak_T": 82.08445521680557,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 18.53551250000578
+          },
+          "tune_pump": {
+            "J": 0.17920880388139923,
+            "peak_T": 82.1308453570252,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 20.371355599979783
+          },
+          "tune_stuck_valve": {
+            "J": 0.2374623281758162,
+            "peak_T": 82.92624251433757,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 18.871797100013055
+          }
+        }
+      ]
+    },
+    "best_index": 62,
+    "best": {
+      "J": 1.1285340355101214,
+      "per_scenario": {
+        "tune_nominal": {
+          "J": 0.09911132153747125,
+          "peak_T": 83.7386351478232,
+          "Ks_above": 0.0,
+          "failures": 0,
+          "solve_ms_p95": 21.391797199839857
+        },
+        "tune_spike": {
+          "J": 0.17902705946468306,
+          "peak_T": 84.13662491003186,
+          "Ks_above": 0.0,
+          "failures": 0,
+          "solve_ms_p95": 20.053164300315984
+        },
+        "tune_bursts": {
+          "J": 0.15654731731164018,
+          "peak_T": 83.86310265399153,
+          "Ks_above": 0.0,
+          "failures": 0,
+          "solve_ms_p95": 17.221072400343477
+        },
+        "tune_ramp": {
+          "J": 0.12267045651338668,
+          "peak_T": 83.84235087473151,
+          "Ks_above": 0.0,
+          "failures": 0,
+          "solve_ms_p95": 17.820641449770847
+        },
+        "tune_hot_water": {
+          "J": 0.15142923408498526,
+          "peak_T": 83.74818431556155,
+          "Ks_above": 0.0,
+          "failures": 0,
+          "solve_ms_p95": 23.03728774963929
+        },
+        "tune_pump": {
+          "J": 0.1409412243063861,
+          "peak_T": 83.87821296252784,
+          "Ks_above": 0.0,
+          "failures": 0,
+          "solve_ms_p95": 21.603976849837636
+        },
+        "tune_stuck_valve": {
+          "J": 0.1888930395545931,
+          "peak_T": 84.01721160924934,
+          "Ks_above": 0.0,
+          "failures": 0,
+          "solve_ms_p95": 19.64746019984887
+        }
+      },
+      "per_plant": [
+        {
+          "tune_nominal": {
+            "J": 0.09911132153747125,
+            "peak_T": 83.7386351478232,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 21.391797199839857
+          },
+          "tune_spike": {
+            "J": 0.17902705946468306,
+            "peak_T": 84.13662491003186,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 20.053164300315984
+          },
+          "tune_bursts": {
+            "J": 0.15654731731164018,
+            "peak_T": 83.86310265399153,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 17.221072400343477
+          },
+          "tune_ramp": {
+            "J": 0.12267045651338668,
+            "peak_T": 83.84235087473151,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 17.820641449770847
+          },
+          "tune_hot_water": {
+            "J": 0.15142923408498526,
+            "peak_T": 83.74818431556155,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 23.03728774963929
+          },
+          "tune_pump": {
+            "J": 0.1409412243063861,
+            "peak_T": 83.87821296252784,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 21.603976849837636
+          },
+          "tune_stuck_valve": {
+            "J": 0.1888930395545931,
+            "peak_T": 84.01721160924934,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 19.64746019984887
+          }
+        },
+        {
+          "tune_nominal": {
+            "J": 0.11779853793690154,
+            "peak_T": 84.08788220315729,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 20.067383600417088
+          },
+          "tune_spike": {
+            "J": 0.20753917631551913,
+            "peak_T": 84.55647148007361,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 18.34445140029857
+          },
+          "tune_bursts": {
+            "J": 0.19698437989237383,
+            "peak_T": 84.46827926482601,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 14.146122600186573
+          },
+          "tune_ramp": {
+            "J": 0.1409819410928802,
+            "peak_T": 83.78741067127457,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 20.442391949518427
+          },
+          "tune_hot_water": {
+            "J": 0.18052349765962755,
+            "peak_T": 84.08613306461145,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 30.117848049258107
+          },
+          "tune_pump": {
+            "J": 0.1680793928601756,
+            "peak_T": 84.02854097609622,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 23.08654739999838
+          },
+          "tune_stuck_valve": {
+            "J": 0.22004490065931656,
+            "peak_T": 84.37047085775347,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 19.94077144995572
+          }
+        },
+        {
+          "tune_nominal": {
+            "J": 0.10707796247168888,
+            "peak_T": 84.07605746659185,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 23.66723819982326
+          },
+          "tune_spike": {
+            "J": 0.19177753188314364,
+            "peak_T": 84.45807206302696,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 22.505897149858363
+          },
+          "tune_bursts": {
+            "J": 0.16536295204623988,
+            "peak_T": 84.2451242481956,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 20.060664150378216
+          },
+          "tune_ramp": {
+            "J": 0.12847560490539411,
+            "peak_T": 83.95271925366504,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 24.064564399441227
+          },
+          "tune_hot_water": {
+            "J": 0.16509245951237594,
+            "peak_T": 84.00357104438973,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 22.20164679943082
+          },
+          "tune_pump": {
+            "J": 0.1547121200219333,
+            "peak_T": 84.05717152336862,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 20.547241149915866
+          },
+          "tune_stuck_valve": {
+            "J": 0.20253199649964884,
+            "peak_T": 84.3024488491001,
+            "Ks_above": 0.0,
+            "failures": 0,
+            "solve_ms_p95": 19.474757449870594
+          }
+        }
+      ]
+    },
+    "history": [
+      {
+        "index": 0,
+        "stage": "default",
+        "J": 1.4031844394934503
+      },
+      {
+        "index": 1,
+        "stage": "global",
+        "J": 1.2744389441030775
+      },
+      {
+        "index": 2,
+        "stage": "global",
+        "J": 1.4312182149424009
+      },
+      {
+        "index": 3,
+        "stage": "global",
+        "J": 1.6224273903848292
+      },
+      {
+        "index": 4,
+        "stage": "global",
+        "J": 1.6103758322024662
+      },
+      {
+        "index": 5,
+        "stage": "global",
+        "J": 1.5442962271229639
+      },
+      {
+        "index": 6,
+        "stage": "global",
+        "J": 1.5051692094857412
+      },
+      {
+        "index": 7,
+        "stage": "global",
+        "J": 1.2416949960092116
+      },
+      {
+        "index": 8,
+        "stage": "global",
+        "J": 1.3852266006636402
+      },
+      {
+        "index": 9,
+        "stage": "global",
+        "J": 1.660633936219166
+      },
+      {
+        "index": 10,
+        "stage": "global",
+        "J": 1.5736347715027967
+      },
+      {
+        "index": 11,
+        "stage": "global",
+        "J": 1.2674428794335941
+      },
+      {
+        "index": 12,
+        "stage": "global",
+        "J": 1.5780775441836348
+      },
+      {
+        "index": 13,
+        "stage": "global",
+        "J": 1.2744711393153227
+      },
+      {
+        "index": 14,
+        "stage": "global",
+        "J": 1.3963933275151188
+      },
+      {
+        "index": 15,
+        "stage": "global",
+        "J": 1.7400099518407186
+      },
+      {
+        "index": 16,
+        "stage": "global",
+        "J": 1.2540174988559485
+      },
+      {
+        "index": 17,
+        "stage": "global",
+        "J": 1.5303792389175683
+      },
+      {
+        "index": 18,
+        "stage": "global",
+        "J": 1.3009485337507394
+      },
+      {
+        "index": 19,
+        "stage": "global",
+        "J": 1.780122639141698
+      },
+      {
+        "index": 20,
+        "stage": "global",
+        "J": 1.6830149855622967
+      },
+      {
+        "index": 21,
+        "stage": "global",
+        "J": 1.2429166372305234
+      },
+      {
+        "index": 22,
+        "stage": "global",
+        "J": 1.5971598939250846
+      },
+      {
+        "index": 23,
+        "stage": "global",
+        "J": 1.2850832615686125
+      },
+      {
+        "index": 24,
+        "stage": "global",
+        "J": 1.4431746313864184
+      },
+      {
+        "index": 25,
+        "stage": "global",
+        "J": 1.4392401279544018
+      },
+      {
+        "index": 26,
+        "stage": "global",
+        "J": 1.343934584319178
+      },
+      {
+        "index": 27,
+        "stage": "global",
+        "J": 1.2877557675605955
+      },
+      {
+        "index": 28,
+        "stage": "global",
+        "J": 1.6098628723527026
+      },
+      {
+        "index": 29,
+        "stage": "global",
+        "J": 1.4778981384052214
+      },
+      {
+        "index": 30,
+        "stage": "global",
+        "J": 1.2034160385750854
+      },
+      {
+        "index": 31,
+        "stage": "global",
+        "J": 1.66064845925038
+      },
+      {
+        "index": 32,
+        "stage": "global",
+        "J": 1.2286234875753044
+      },
+      {
+        "index": 33,
+        "stage": "global",
+        "J": 1.4031037266774653
+      },
+      {
+        "index": 34,
+        "stage": "global",
+        "J": 1.401923750117857
+      },
+      {
+        "index": 35,
+        "stage": "global",
+        "J": 1.7910923774563496
+      },
+      {
+        "index": 36,
+        "stage": "global",
+        "J": 1.4283152813787268
+      },
+      {
+        "index": 37,
+        "stage": "global",
+        "J": 1.3935764813114753
+      },
+      {
+        "index": 38,
+        "stage": "global",
+        "J": 1.3519269007009012
+      },
+      {
+        "index": 39,
+        "stage": "global",
+        "J": 1.473017422644473
+      },
+      {
+        "index": 40,
+        "stage": "global",
+        "J": 1.2233547102255289
+      },
+      {
+        "index": 41,
+        "stage": "global",
+        "J": 1.4401122922203198
+      },
+      {
+        "index": 42,
+        "stage": "global",
+        "J": 1.5191397483787228
+      },
+      {
+        "index": 43,
+        "stage": "global",
+        "J": 1.3651480470999668
+      },
+      {
+        "index": 44,
+        "stage": "global",
+        "J": 1.4129112558346175
+      },
+      {
+        "index": 45,
+        "stage": "global",
+        "J": 1.3454926241506986
+      },
+      {
+        "index": 46,
+        "stage": "global",
+        "J": 1.3393328934407325
+      },
+      {
+        "index": 47,
+        "stage": "global",
+        "J": 1.1920621720188505
+      },
+      {
+        "index": 48,
+        "stage": "global",
+        "J": 1.3185434655893935
+      },
+      {
+        "index": 49,
+        "stage": "local",
+        "J": 1.165761037178429
+      },
+      {
+        "index": 50,
+        "stage": "local",
+        "J": 1.199639804843505
+      },
+      {
+        "index": 51,
+        "stage": "local",
+        "J": 1.198084689737
+      },
+      {
+        "index": 52,
+        "stage": "local",
+        "J": 1.2081378024127067
+      },
+      {
+        "index": 53,
+        "stage": "local",
+        "J": 1.1522601646508055
+      },
+      {
+        "index": 54,
+        "stage": "local",
+        "J": 1.2086514300864433
+      },
+      {
+        "index": 55,
+        "stage": "local",
+        "J": 1.1713330991362119
+      },
+      {
+        "index": 56,
+        "stage": "local",
+        "J": 1.2960516124597097
+      },
+      {
+        "index": 57,
+        "stage": "local",
+        "J": 1.2081587540252114
+      },
+      {
+        "index": 58,
+        "stage": "local",
+        "J": 1.1669212278772536
+      },
+      {
+        "index": 59,
+        "stage": "local",
+        "J": 1.15436638959985
+      },
+      {
+        "index": 60,
+        "stage": "local",
+        "J": 1.1735738507075288
+      },
+      {
+        "index": 61,
+        "stage": "local",
+        "J": 1.1972830047377185
+      },
+      {
+        "index": 62,
+        "stage": "local",
+        "J": 1.1285340355101214
+      },
+      {
+        "index": 63,
+        "stage": "local",
+        "J": 1.1569571408527508
+      }
+    ],
+    "runtime_s": 4312.8
+  }
+}

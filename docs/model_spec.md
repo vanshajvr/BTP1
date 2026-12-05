@@ -40,5 +40,7 @@ Flow split sums to total; equal header dp per branch; pump curve balance; equal 
 - D6: shared cost `analysis/cost.py` (pumping kWh + 0.01 per K s above the limit + 0.002 per unit travel), GPU limit 85 C. Provisional until co-authors and guide confirm.
 - D7: PID v1 kept and reported. PID v2 (temperature-based requests in the dp reset) added; the paper states that v2 was designed after seeing v1 fail the stuck-valve test. Both are tuned with the same budget on the same tuning set, which gains a stuck-valve case (different rack and time from the test case). v2 is validated on a new held-out stuck-valve scenario created and locked before any controller ran on it.
 
+- D8 (2026-12-05): robust tuning for all controllers. Tuning objectives average the shared cost over the nominal plant and two seeded perturbed plants (each ASSUMED plant parameter scaled within +-20 %, `sim/uncertainty.py`); PID v1, v2 and MPC are tuned this way with the same budget, and RL trains on randomly perturbed plants from the same ranges. Triggered by a tuning-side check: the nominally tuned MPC kept a 1 K margin and overshot under model mismatch, while PID v2 did not. Phase 6 sensitivity uses one-at-a-time +-20 % and a different seed.
+
 ## Still open
 - Ownership of the shared plant and harness among the co-authors; guide review of the spec (Phase 0 gate).

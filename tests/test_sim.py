@@ -207,3 +207,28 @@ def test_heldout_differs_from_every_other_scenario():
     for h in heldout_set():
         assert h.seed not in {s.seed for s in others}
         assert h.meta not in [s.meta for s in others]
+
+
+# ---------------------------------------------------------------- robust tuning plants (decision D8)
+def test_perturbed_plants_stay_within_20_percent_of_nominal():
+    from plant import values
+    from sim.uncertainty import PERTURB, UNCERTAIN, sample_plant
+    p, rng = values(), np.random.default_rng(1)
+    for _ in range(200):
+        ov = sample_plant(rng)
+        assert set(ov) == set(UNCERTAIN)
+        for k, v in ov.items():
+            assert (1 - PERTURB) * p[k] - 1e-12 <= v <= (1 + PERTURB) * p[k] + 1e-12
+
+
+def test_cited_values_and_structure_are_never_perturbed():
+    from sim.uncertainty import UNCERTAIN
+    from plant.params import PARAMS
+    assert all(PARAMS[k].source == "ASSUMED" for k in UNCERTAIN)
+    assert {"cp", "rho", "rangeability", "r_exp", "n_cells"}.isdisjoint(UNCERTAIN)
+
+
+def test_tuning_plants_are_fixed_and_start_with_the_nominal_plant():
+    from sim.uncertainty import tuning_plants
+    a, b = tuning_plants(), tuning_plants()
+    assert a == b and a[0] is None and len(a) == 3

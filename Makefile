@@ -1,4 +1,4 @@
-.PHONY: test phase1 phase2 phase3 tune-pid params
+.PHONY: test phase1 phase2 phase3 phase4 tune-pid tune-mpc params
 test:
 	python -m pytest -q
 params:
@@ -12,3 +12,7 @@ tune-pid:
 	python scripts/phase3_tune.py v2
 phase3:
 	python scripts/phase3_report.py
+tune-mpc:
+	python scripts/phase4_tune.py
+phase4:
+	python scripts/phase4_report.py

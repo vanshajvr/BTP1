@@ -89,6 +89,8 @@ def test_frozen_config_reproduces_its_tuning_score(version):
     ev = T.evaluate(fz["controller"], fz["schedules"], version)
     assert np.isclose(ev["J"], fz["provenance"]["best"]["J"], rtol=1e-9)
     assert fz["provenance"]["tuning_scenarios"] == [s.name for s in S.tuning_set()]
+    from sim.uncertainty import tuning_plants
+    assert fz["provenance"]["robust_tuning"]["plants"] == tuning_plants()       # decision D8
 
 
 # ---------------------------------------------------------------- closed loop on the plant

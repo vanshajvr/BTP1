@@ -4,7 +4,8 @@ Stage 1  Bump tests: open-loop steps on the design plant at the nominal point (a
          engineer would), first-order-plus-dead-time (FOPDT) fit per loop.
 Stage 2  SIMC rules (Skogestad 2003, J. Process Control 13:291-309) give starting PI gains:
          tau_c = theta (tight but robust), Kc = tau / (|k| (tau_c + theta)), Ti = min(tau, 4 (tau_c + theta)).
-Stage 3  Fixed-budget search on the tuning set, minimising the shared cost (analysis/cost.py):
+Stage 3  Fixed-budget search on the tuning set, minimising the shared cost (analysis/cost.py) averaged over
+         the nominal plant and the seeded perturbed plants of sim/uncertainty.py (decision D8, robust tuning):
          candidate 0 = SIMC gains with mid-range setpoints, then N_GLOBAL Latin-hypercube candidates over
          the space below, then N_LOCAL candidates around the best so far. The budget is fixed in advance
          so the PID gets a stated, reproducible tuning effort (the same idea applies to MPC weights).
@@ -145,14 +146,20 @@ SEARCH_SPACE = {
 
 
 def evaluate(cfg: dict, schedules: dict, version: str) -> dict:
-    """Shared cost summed over the tuning scenarios (sensor-noise seed 0)."""
+    """Robust objective (decision D8): shared cost summed over the tuning scenarios, averaged over the nominal
+    plant and the seeded perturbed tuning plants (sensor-noise seed 0)."""
     from controllers.pid import CDUPID
+    from sim.uncertainty import tuning_plants
 
-    per = {}
-    for sc in S.tuning_set():
-        m = compute(simulate(CDUPID(cfg, schedules, version), sc, seed=0))
-        per[sc.name] = dict(J=episode_cost(m), peak_T=m["peak_T"], Ks_above=m["Ks_above"])
-    return dict(J=float(sum(v["J"] for v in per.values())), per_scenario=per)
+    per_plant = []
+    for ov in tuning_plants():
+        per = {}
+        for sc in S.tuning_set():
+            m = compute(simulate(CDUPID(cfg, schedules, version), sc, seed=0, plant_overrides=ov))
+            per[sc.name] = dict(J=episode_cost(m), peak_T=m["peak_T"], Ks_above=m["Ks_above"])
+        per_plant.append(per)
+    J = float(np.mean([sum(v["J"] for v in per.values()) for per in per_plant]))
+    return dict(J=J, per_scenario=per_plant[0], per_plant=per_plant)
 
 
 def _eval_x(args):

@@ -13,6 +13,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from analysis.cost import WEIGHTS  # noqa: E402
+from sim import uncertainty as U  # noqa: E402
 from controllers import pid_tuning as T  # noqa: E402
 
 
@@ -34,6 +35,8 @@ def main(version: str):
             procedure="bump tests -> FOPDT fit -> SIMC (smooth) -> fixed-budget search on the tuning set",
             bump_fits=fits, simc_gains=base, search_space=T.SEARCH_SPACE, seed=T.SEED,
             tuning_scenarios=[s.name for s in T.S.tuning_set()],
+            robust_tuning=dict(decision="D8", perturbation=U.PERTURB, seed=U.TUNING_SEED,
+                               plants=U.tuning_plants()),
             budget=dict(simc=1, global_latin_hypercube=T.N_GLOBAL, local=T.N_LOCAL,
                         total=1 + T.N_GLOBAL + T.N_LOCAL),
             cost_weights=WEIGHTS,
