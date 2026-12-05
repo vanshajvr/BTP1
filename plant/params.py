@@ -24,9 +24,10 @@ class Param:
 
 PARAMS: dict[str, Param] = {
     # ---- fluid -----------------------------------------------------------
-    "cp": Param(4.18, "kJ/(kg K)", "Water property tables (~35 C)",
-                "Real TCS loops often use PG25 (cp ~3.9). Decide in Phase 0."),
-    "rho": Param(1000.0, "kg/m^3", "Water property tables"),
+    "cp": Param(3.95, "kJ/(kg K)", "PG25 (25 % v/v propylene glycol), ASHRAE Handbook - Fundamentals glycol tables, read at ~35 C",
+                "Decision D4. PG25 as defined in the OCP liquid-cooling guidelines. ~7 % below water. Viscosity effects are "
+                "absorbed in the ASSUMED resistances (kr, kvf, R0), not modelled separately."),
+    "rho": Param(1020.0, "kg/m^3", "PG25 at ~35 C (Antifrogen PG 25 datasheet: 1024 kg/m^3 at 20 C)"),
     # ---- secondary hydraulics (pump curve, branches) ----------------------
     "H0": Param(270.0, "kPa", A, "Pump shut-off head at full speed. Head = H0 w^2 - a m^2 (affinity law form)."),
     "a": Param(0.5, "kPa/(kg/s)^2", A, "Pump curve droop."),
@@ -54,8 +55,9 @@ PARAMS: dict[str, Param] = {
     "cop_a": Param(4.0, "-", A, "Chiller-proxy COP at T_fw = 30 C."),
     "cop_b": Param(0.15, "1/K", A, "Chiller-proxy COP slope per K of facility supply temperature."),
     # ---- transport delays ---------------------------------------------------
-    "theta_sup": Param(12.0, "s", A, "CDU outlet to rack inlets. Constant (flow-independent) for now."),
-    "theta_ret": Param(12.0, "s", A, "Rack outlets to CDU inlet. Constant (flow-independent) for now."),
+    "M_sup": Param(115.2, "kg", A, "Coolant mass in the supply pipe (12 s transit at 9.6 kg/s). Decision D5: transit time = M / flow."),
+    "M_ret": Param(115.2, "kg", A, "Coolant mass in the return pipe (12 s transit at 9.6 kg/s)."),
+    "n_cells": Param(12, "-", A, "Well-mixed cells per pipe (tanks in series). Front spread sigma = transit / sqrt(n_cells)."),
     # ---- actuator limits ----------------------------------------------------
     "w_min": Param(0.30, "-", A, "Minimum pump speed (fraction of rated)."),
     "w_max": Param(1.00, "-", A, ""),

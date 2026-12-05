@@ -154,6 +154,8 @@ def tuning_set() -> list[Scenario]:
         ramp("tune_ramp", "tuning", 14, a=70.0, b=105.0),
         hot_water("tune_hot_water", "tuning", 15, T0=29.0, T1=32.0),
         pump_degradation("tune_pump", "tuning", 16, frac=0.05),
+        # added 2026-12-05 (decision D7): a stuck valve to tune against; rack, time and spike differ from the test case
+        stuck_valve("tune_stuck_valve", "tuning", 17, rack=0, t_fault=450.0, rel=0.45, t_on=800.0, dur=350.0),
     ]
 
 
@@ -179,6 +181,29 @@ def ood_set() -> list[Scenario]:
                events=(Event(900.0, "pump_degrade", value=0.20),), noise_scale=1.0,
                extra_meta=dict(pump_degradation=0.20)),
     ]
+
+
+def heldout_set() -> list[Scenario]:
+    """Held-out fault validation (decision D7). Created 2026-12-05 and locked (tests/test_sim.py checks its
+    hash) BEFORE any controller ran on it. `simulate` refuses split 'heldout' unless allow_heldout=True,
+    which only scripts/phase3_report.py passes, once, after PID v1 and v2 are frozen.
+
+    Differs from the test and tuning stuck-valve cases in rack (4), fault time (1000 s), load pattern
+    (training bursts instead of a spike) and therefore stuck position.
+    """
+    return [
+        bursts("heldout_stuck_valve_bursts", "heldout", 301, low=55.0, high=112.0, period=120.0, duty=0.5,
+               stagger=0.5, events=(Event(1000.0, "stick", index=2 + 3),), extra_meta=dict(stuck_rack=3)),
+    ]
+
+
+def scenario_fingerprint(sc: Scenario) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    h.update(np.ascontiguousarray(sc.Q).tobytes())
+    h.update(np.ascontiguousarray(sc.T_fw).tobytes())
+    h.update(repr((sc.name, sc.split, sc.events, sc.noise_scale, sc.seed, sorted(sc.meta.items()))).encode())
+    return h.hexdigest()
 
 
 def sample_training(rng: np.random.Generator) -> Scenario:

@@ -8,6 +8,7 @@ phase1:
 phase2:
 	python scripts/phase2_baselines.py
 tune-pid:
-	python scripts/phase3_tune.py
+	python scripts/phase3_tune.py v1
+	python scripts/phase3_tune.py v2
 phase3:
 	python scripts/phase3_report.py

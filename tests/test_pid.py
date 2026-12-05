@@ -5,12 +5,14 @@ import pytest
 from analysis.cost import episode_cost, stage_cost
 from analysis.metrics import compute
 from controllers import pid_tuning as T
-from controllers.pid import PI, CDUPID, load_config, schedule_factor
+from controllers.pid import CONFIG_DIR, PI, VERSIONS, CDUPID, load_config, schedule_factor
 from plant import NOMINAL_POS
 from sim import scenarios as S
 from sim.run_sim import simulate
 
-FROZEN = load_config()
+FROZEN_VERSIONS = [v for v in VERSIONS if (CONFIG_DIR / f"pid_{v}.json").exists()]
+FROZEN = load_config(FROZEN_VERSIONS[0])
+per_version = pytest.mark.parametrize("version", FROZEN_VERSIONS)
 
 
 def tuning(name):
@@ -61,49 +63,57 @@ def test_gain_change_is_bumpless():
 
 
 def test_schedule_factor_is_one_at_reference_and_clipped():
-    tab = FROZEN["schedules"]["prim"]
+    tab = FROZEN["schedules"]["prim"]   # same table in every version (design plant)
     assert np.isclose(schedule_factor(tab, NOMINAL_POS[1]), 1.0, atol=0.05)
     assert 1 / 3 <= schedule_factor(tab, 0.15) <= 3 and 1 / 3 <= schedule_factor(tab, 1.0) <= 3
 
 
 # ---------------------------------------------------------------- the tuning procedure
-def test_bump_fits_are_good_and_have_the_right_signs():
-    fits = FROZEN["provenance"]["bump_fits"]
+@per_version
+def test_bump_fits_are_good_and_have_the_right_signs(version):
+    fits = load_config(version)["provenance"]["bump_fits"]
     assert fits["rack"]["k"] < 0 and fits["prim"]["k"] < 0 and fits["pump"]["k"] > 0
     assert fits["rack"]["rmse"] < 0.05 and fits["prim"]["rmse"] < 0.2
 
 
-def test_frozen_config_records_a_fixed_budget():
-    pv = FROZEN["provenance"]
+@per_version
+def test_frozen_config_records_a_fixed_budget(version):
+    pv = load_config(version)["provenance"]
     assert pv["budget"]["total"] == len(pv["history"]) == 64
     assert pv["best"]["J"] <= pv["simc_candidate"]["J"]
 
 
-def test_frozen_config_reproduces_its_tuning_score():
-    ev = T.evaluate(FROZEN["controller"], FROZEN["schedules"])
-    assert np.isclose(ev["J"], FROZEN["provenance"]["best"]["J"], rtol=1e-9)
+@per_version
+def test_frozen_config_reproduces_its_tuning_score(version):
+    fz = load_config(version)
+    ev = T.evaluate(fz["controller"], fz["schedules"], version)
+    assert np.isclose(ev["J"], fz["provenance"]["best"]["J"], rtol=1e-9)
+    assert fz["provenance"]["tuning_scenarios"] == [s.name for s in S.tuning_set()]
 
 
 # ---------------------------------------------------------------- closed loop on the plant
-def test_bumpless_start_on_the_plant():
-    lg = simulate(CDUPID(), tuning("tune_nominal"), noise=False)
+@per_version
+def test_bumpless_start_on_the_plant(version):
+    lg = simulate(CDUPID(version=version), tuning("tune_nominal"), noise=False)
     assert np.max(np.abs(lg["cmd"][0] - np.array(NOMINAL_POS))) < 0.05
 
 
-def test_closed_loop_offset_removal():
+@per_version
+def test_closed_loop_offset_removal(version):
     """Nominal tuning scenario: GPUs settle on the setpoint, supply temperature on its setpoint."""
-    c = FROZEN["controller"]
-    lg = simulate(CDUPID(), tuning("tune_nominal"), noise=False)
+    c = load_config(version)["controller"]
+    lg = simulate(CDUPID(version=version), tuning("tune_nominal"), noise=False)
     tail = slice(-300, None)
     assert abs(lg["T_gpu"][tail].mean() - c["T_gpu_sp"]) < 0.2
     assert abs(lg["T_cdu_sup"][tail].mean() - c["T_sup_sp"]) < 0.2
     assert abs(lg["pos"][tail, 2:].max(axis=1).mean() - c["valve_target"]) < 0.03
 
 
-def test_robust_to_50_percent_longer_delays():
-    """Pipes 50 % longer than designed (18 s each way): still stable and under the limit on the spike."""
-    lg = simulate(CDUPID(), tuning("tune_spike"), noise=False,
-                  plant_overrides={"theta_sup": 18.0, "theta_ret": 18.0})
+@per_version
+def test_robust_to_50_percent_longer_delays(version):
+    """Pipes holding 50 % more coolant than designed (18 s each way at nominal flow): still stable and under the limit on the spike."""
+    lg = simulate(CDUPID(version=version), tuning("tune_spike"), noise=False,
+                  plant_overrides={"M_sup": 1.5 * 115.2, "M_ret": 1.5 * 115.2})
     m = compute(lg)
     assert m["Ks_above"] == 0.0
     assert lg["T_gpu"][-300:].std(axis=0).max() < 0.3          # settled, no sustained oscillation
@@ -111,7 +121,7 @@ def test_robust_to_50_percent_longer_delays():
 
 def test_stage_cost_sums_to_episode_cost():
     """MPC and RL use stage_cost; PID tuning uses episode_cost. They must agree."""
-    lg = simulate(CDUPID(), tuning("tune_spike"), seed=0)
+    lg = simulate(CDUPID(version=FROZEN_VERSIONS[0]), tuning("tune_spike"), seed=0)
     k0 = 120
     dpos = np.abs(np.diff(lg["pos"], axis=0, prepend=lg["pos"][:1]))
     total = sum(stage_cost(lg["P_pump"][k], lg["P_fw_pump"][k], lg["T_gpu"][k], dpos[k], lg.dt)
@@ -119,7 +129,8 @@ def test_stage_cost_sums_to_episode_cost():
     assert np.isclose(total, episode_cost(compute(lg)), rtol=1e-9)
 
 
+@per_version
 @pytest.mark.parametrize("name", ["tune_spike", "tune_bursts"])
-def test_compute_time_is_negligible(name):
-    lg = simulate(CDUPID(), tuning(name))
+def test_compute_time_is_negligible(name, version):
+    lg = simulate(CDUPID(version=version), tuning(name))
     assert np.percentile(lg["compute_s"], 95) < 1e-3          # under 1 ms per step

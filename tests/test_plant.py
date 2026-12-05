@@ -121,16 +121,41 @@ def test_rate_and_range_limits():
     assert np.isclose(pl.pos[0], 1.0) and np.isclose(pl.pos[2], P["u_min"])
 
 
-def test_transport_delay_is_exact():
-    """A load step on rack 1 cannot reach the rack inlets before both pipe delays have passed."""
+@pytest.mark.parametrize("m", [9.6, 4.8, 14.0])
+def test_pipe_mean_transit_time_is_mass_over_flow(m):
+    """Unit step at a pipe inlet: the area above the outlet response equals the mean transit time M / m."""
+    from plant.model import pipe_step, transit_time
+    M, h = P["M_sup"], 0.05
+    cells = np.zeros(int(P["n_cells"]))
+    area, t = 0.0, 0.0
+    while t < 20 * M / m:
+        cells = pipe_step(cells, 1.0, m, M, h)
+        area += (1.0 - cells[-1]) * h
+        t += h
+    assert np.isclose(area, transit_time(m, M), rtol=0.01)
+
+
+def first_arrival(w, frac):
+    """Seconds until a rack-1 load step moves the rack inlet temperature by `frac` of its final change."""
+    pos = list(NOMINAL_POS)
+    pos[0] = w
     pl = Plant()
-    m0 = pl.reset(NOMINAL_POS, NOMINAL_Q, NOMINAL_TFW)
+    m0 = pl.reset(pos, NOMINAL_Q, NOMINAL_TFW)
     q = list(NOMINAL_Q)
     q[0] = 160.0
-    t_in = [pl.step(NOMINAL_POS, q, NOMINAL_TFW)["T_rack_in"] for _ in range(60)]
-    first_change = next(k for k, v in enumerate(t_in) if abs(v - m0["T_rack_in"]) > 1e-9)
-    loop_delay_steps = round((P["theta_sup"] + P["theta_ret"]) / pl.lay.dt)
-    assert first_change + 1 == loop_delay_steps               # k is 0-based steps after the change
+    tin = np.array([pl.step(pos, q, NOMINAL_TFW)["T_rack_in"] for _ in range(900)]) - m0["T_rack_in"]
+    return int(np.argmax(np.abs(tin) >= frac * abs(tin[-1]))) + 1
+
+
+def test_loop_delay_grows_when_the_pump_slows():
+    """Decision D5: the recirculation delay is mass / flow, so lean pumping makes the loop slower."""
+    fast, slow = first_arrival(0.7, 0.10), first_arrival(0.4, 0.10)
+    assert slow > 1.4 * fast, (fast, slow)
+
+
+def test_nothing_arrives_well_before_the_transit_time():
+    """Tanks in series: almost no response in the first quarter of the nominal 24 s round trip."""
+    assert first_arrival(0.7, 0.01) > 12
 
 
 def simulate_spike(dt, substeps):

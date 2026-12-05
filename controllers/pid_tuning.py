@@ -112,11 +112,14 @@ def gain_spread(table: dict, lo: float = 0.3, hi: float = 1.0) -> float:
 
 
 # ---------------------------------------------------------------- stage 3: search
-def candidate_from(base: dict, x: np.ndarray) -> dict:
-    """x in [0, 1]^12 -> a full controller config (log-uniform multipliers on the SIMC gains)."""
+DIMS = {"v1": 12, "v2": 14}
+
+
+def candidate_from(base: dict, x: np.ndarray, version: str = "v1") -> dict:
+    """x in [0, 1]^12 (v1) or ^14 (v2) -> a full controller config (log-uniform multipliers on SIMC gains)."""
     lg = lambda u, lo, hi: float(np.exp(np.log(lo) + u * (np.log(hi) - np.log(lo))))  # noqa: E731
     lin = lambda u, lo, hi: float(lo + u * (hi - lo))                                 # noqa: E731
-    return dict(
+    cfg = dict(
         rack_Kc=base["rack_Kc"] * lg(x[0], 0.25, 2.0), rack_Ti=base["rack_Ti"] * lg(x[1], 0.5, 4.0),
         pump_Kc=base["pump_Kc"] * lg(x[2], 0.25, 2.0), pump_Ti=base["pump_Ti"] * lg(x[3], 0.5, 4.0),
         prim_Kc=base["prim_Kc"] * lg(x[4], 0.25, 2.0), prim_Ti=base["prim_Ti"] * lg(x[5], 0.5, 4.0),
@@ -124,6 +127,9 @@ def candidate_from(base: dict, x: np.ndarray) -> dict:
         T_gpu_sp=lin(x[8], 72.0, 82.0), valve_target=lin(x[9], 0.75, 0.95), T_sup_sp=lin(x[10], 33.0, 40.0),
         dp_min=DP_MIN, dp_max=DP_MAX, gain_schedule=bool(x[11] >= 0.5),
     )
+    if version == "v2":
+        cfg.update(req_gain=lg(x[12], 0.02, 0.5), req_band=lin(x[13], 0.5, 5.0))
+    return cfg
 
 
 SEARCH_SPACE = {
@@ -133,43 +139,47 @@ SEARCH_SPACE = {
     "reset_Ti": "60 to 600 s (log-uniform)",
     "T_gpu_sp": "72 to 82 C", "valve_target": "0.75 to 0.95", "T_sup_sp": "33 to 40 C",
     "gain_schedule": "on or off (valve-position scheduling of the rack and primary loops)",
+    "req_gain (v2 only)": "0.02 to 0.5 per K of excess temperature (log-uniform)",
+    "req_band (v2 only)": "0.5 to 5 K above T_gpu_sp before a rack starts requesting",
 }
 
 
-def evaluate(cfg: dict, schedules: dict) -> dict:
+def evaluate(cfg: dict, schedules: dict, version: str) -> dict:
     """Shared cost summed over the tuning scenarios (sensor-noise seed 0)."""
     from controllers.pid import CDUPID
 
     per = {}
     for sc in S.tuning_set():
-        m = compute(simulate(CDUPID(cfg, schedules), sc, seed=0))
+        m = compute(simulate(CDUPID(cfg, schedules, version), sc, seed=0))
         per[sc.name] = dict(J=episode_cost(m), peak_T=m["peak_T"], Ks_above=m["Ks_above"])
     return dict(J=float(sum(v["J"] for v in per.values())), per_scenario=per)
 
 
 def _eval_x(args):
-    base, schedules, x = args
-    cfg = candidate_from(base, np.asarray(x))
-    return cfg, evaluate(cfg, schedules)
+    base, schedules, version, x = args
+    cfg = candidate_from(base, np.asarray(x), version)
+    return cfg, evaluate(cfg, schedules, version)
 
 
-def search(base: dict, schedules: dict, workers: int | None = None) -> dict:
+def search(base: dict, schedules: dict, version: str = "v1", workers: int | None = None) -> dict:
+    """Same seed and budget for every version, so v1 and v2 get the same tuning effort."""
+    d = DIMS[version]
     rng = np.random.default_rng(SEED)
-    mid = np.full(12, 0.5)
+    mid = np.full(d, 0.5)
     mid[11] = 0.0                                              # SIMC candidate: no scheduling
     mid[[0, 2, 4]] = np.log(1 / 0.25) / np.log(2 / 0.25)       # multiplier exactly 1 on the SIMC Kc
     mid[[1, 3, 5]] = np.log(1 / 0.5) / np.log(4 / 0.5)         # and on the SIMC Ti
-    X = [mid] + list(qmc.LatinHypercube(d=12, seed=rng).random(N_GLOBAL))
+    X = [mid] + list(qmc.LatinHypercube(d=d, seed=rng).random(N_GLOBAL))
     workers = workers or min(8, os.cpu_count() or 1)
     with ProcessPoolExecutor(workers) as ex:
-        results = list(ex.map(_eval_x, [(base, schedules, x) for x in X]))
+        results = list(ex.map(_eval_x, [(base, schedules, version, x) for x in X]))
     best = int(np.argmin([r[1]["J"] for r in results]))
     xb = X[best]
-    X_local = [np.clip(xb + rng.normal(0, 0.08, 12), 0, 1) for _ in range(N_LOCAL)]
+    X_local = [np.clip(xb + rng.normal(0, 0.08, d), 0, 1) for _ in range(N_LOCAL)]
     for xl in X_local:
         xl[11] = xb[11]                                        # local stage keeps the schedule choice
     with ProcessPoolExecutor(workers) as ex:
-        results += list(ex.map(_eval_x, [(base, schedules, x) for x in X_local]))
+        results += list(ex.map(_eval_x, [(base, schedules, version, x) for x in X_local]))
     X += X_local
     best = int(np.argmin([r[1]["J"] for r in results]))
     return dict(best_index=best, best_cfg=results[best][0], best_eval=results[best][1],

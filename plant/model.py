@@ -4,11 +4,9 @@ Conventions
 - Actuator positions `pos` = [pump speed w, primary valve v, rack valves u1..u4], all 0..1.
 - Commands `cmd` have the same order; actuators move toward them under rate limits.
 - Disturbances `d` = [Q1..Q4 (kW), T_fw (C)].
-- State `x` (no actuators): [Tj(4), Tc(4), Tsup, supply-pipe buffer(n_sup), return-pipe buffer(n_ret)].
-  Buffers hold temperatures in transit; element 0 is the oldest. A pipe of delay theta
-  has round(theta/dt)+1 cells and its outlet is the mean of the two oldest cells, so the
-  delay seen over a step is centred on theta (holding one cell would give theta - dt/2
-  and make the loop dt too short).
+- State `x` (no actuators): [Tj(4), Tc(4), Tsup, supply-pipe cells(n_cells), return-pipe cells(n_cells)].
+  Pipes are tanks in series (decision D5): n_cells well-mixed cells, inlet first, outlet last. The mean
+  transit time is pipe mass / flow, so the delay grows when the pump slows down.
 
 The pure functions (`apply_actuators`, `advance`, `outputs`) are what the MPC and RL
 code should build on. `Plant` is a thin stateful wrapper for simulation.
@@ -56,15 +54,32 @@ class Layout:
 
 
 def make_layout(p: dict, dt: float = 1.0, substeps: int = 2) -> Layout:
-    k_sup, k_ret = round(p["theta_sup"] / dt), round(p["theta_ret"] / dt)
-    if k_sup < 1 or k_ret < 1:
-        raise ValueError("dt larger than a transport delay")
-    return Layout(dt=dt, substeps=substeps, n_sup=k_sup + 1, n_ret=k_ret + 1)
+    n = int(p["n_cells"])
+    return Layout(dt=dt, substeps=substeps, n_sup=n, n_ret=n)
 
 
-def pipe_outlet(buf: np.ndarray) -> float:
-    """Temperature leaving a pipe over the current step (mean of the two oldest cells)."""
-    return 0.5 * (buf[0] + buf[1])
+def pipe_outlet(cells: np.ndarray) -> float:
+    """Temperature leaving a pipe: its last cell."""
+    return float(cells[-1])
+
+
+def pipe_step(cells: np.ndarray, T_inlet: float, m: float, M: float, h: float) -> np.ndarray:
+    """One implicit (backward Euler) sweep of a tanks-in-series pipe: (M/n) dT_j/dt = m (T_{j-1} - T_j).
+
+    Unconditionally stable and monotone, so it stays well behaved at any flow and step.
+    """
+    a = m * h * len(cells) / M
+    out = np.empty_like(cells)
+    prev = T_inlet
+    for j, Tj in enumerate(cells):
+        prev = (Tj + a * prev) / (1.0 + a)
+        out[j] = prev
+    return out
+
+
+def transit_time(m: float, M: float) -> float:
+    """Mean transport delay of a pipe at mass flow m (s)."""
+    return M / m
 
 
 def actuator_limits(p: dict):
@@ -82,30 +97,30 @@ def apply_actuators(pos: np.ndarray, cmd: np.ndarray, p: dict, dt: float) -> np.
 
 
 def advance(x: np.ndarray, pos: np.ndarray, d: np.ndarray, p: dict, lay: Layout) -> np.ndarray:
-    """One step of length dt with actuator positions `pos` held over the step."""
+    """One step of length dt with actuator positions `pos` held over the step (sub-stepped)."""
     w, v, u = pos[0], pos[1], pos[2:]
     Q, T_fw = d[:N_RACKS], d[N_RACKS]
     h = hyd.secondary(w, u, p)
     mp = hyd.primary_flow(v, p)
 
-    T_in = pipe_outlet(x[lay.sup])             # coolant arriving at the racks this step
     Tj, Tc = x[lay.Tj].copy(), x[lay.Tc].copy()
+    Tsup = float(x[lay.Tsup])
+    sup, ret = x[lay.sup].copy(), x[lay.ret].copy()
     hs = lay.dt / lay.substeps
-    for _ in range(lay.substeps):              # explicit Euler sub-steps on the rack lumps
+    a_hx = 1.0 - np.exp(-hs / p["tau_hx"])     # exact discretisation of the first-order HX lag
+    for _ in range(lay.substeps):
+        T_in = sup[-1]                          # coolant arriving at the racks
         dTj, dTc = th.rack_derivatives(Tj, Tc, T_in, Q, h.mi, p)
-        Tj += hs * dTj
+        Tj += hs * dTj                          # explicit Euler on the rack lumps
         Tc += hs * dTc
-    T_ret_mix = th.mixed_return(Tc, h.mi)
-
-    ret = x[lay.ret]
-    hx = th.heat_exchanger(h.m, mp, pipe_outlet(ret), T_fw, p)
-    a = 1.0 - np.exp(-lay.dt / p["tau_hx"])    # exact discretisation of the first-order lag
-    Tsup = x[lay.Tsup] + a * (hx.T_out_s - x[lay.Tsup])
+        ret = pipe_step(ret, th.mixed_return(Tc, h.mi), h.m, p["M_ret"], hs)
+        hx = th.heat_exchanger(h.m, mp, ret[-1], T_fw, p)
+        Tsup += a_hx * (hx.T_out_s - Tsup)
+        sup = pipe_step(sup, Tsup, h.m, p["M_sup"], hs)
 
     xn = np.empty_like(x)
     xn[lay.Tj], xn[lay.Tc], xn[lay.Tsup] = Tj, Tc, Tsup
-    xn[lay.sup] = np.append(x[lay.sup][1:], Tsup)
-    xn[lay.ret] = np.append(ret[1:], T_ret_mix)
+    xn[lay.sup], xn[lay.ret] = sup, ret
     return xn
 
 

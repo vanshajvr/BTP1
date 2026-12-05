@@ -184,3 +184,26 @@ def test_lean_open_loop_violates_where_control_matters():
     """Running lean without feedback breaks the limit on spikes: the comparison is not trivial."""
     sc = next(s for s in S.test_set() if s.name == "test_spike")
     assert compute(simulate(LeanConstant(), sc, noise=False))["rack_s_above"] > 0
+
+
+# ---------------------------------------------------------------- held-out lock (decision D7)
+HELDOUT_SHA256 = {"heldout_stuck_valve_bursts": "613a0f1168f740c5783c92f60b0f80048165fa706dd33eb70b1fce5c0b5b4bd4"}
+
+
+def test_heldout_scenario_is_unchanged_since_it_was_locked():
+    from sim.scenarios import heldout_set, scenario_fingerprint
+    assert {s.name: scenario_fingerprint(s) for s in heldout_set()} == HELDOUT_SHA256
+
+
+def test_heldout_cannot_be_run_by_accident():
+    from sim.scenarios import heldout_set
+    with pytest.raises(PermissionError):
+        simulate(Constant(), heldout_set()[0])
+
+
+def test_heldout_differs_from_every_other_scenario():
+    from sim.scenarios import heldout_set
+    others = all_fixed()
+    for h in heldout_set():
+        assert h.seed not in {s.seed for s in others}
+        assert h.meta not in [s.meta for s in others]

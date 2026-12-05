@@ -6,7 +6,7 @@ Single-phase direct-to-chip loop: 4 racks on one CDU. dt = 1 s. Parameters and t
 - Commands (6): pump speed w, primary valve v, rack valves u1..u4. All 0..1, range- and rate-limited.
 - Disturbances (5): rack heat Q1..Q4 (kW), facility water supply temperature T_fw (C).
 - Sensors: GPU lump temperature per rack, rack inlet/outlet, CDU supply/return, rack flows, total flow, header dp, actuator positions, rack heat, T_fw. Controllers may use only these (`Plant.measure()`).
-- State (35 at dt = 1 s): Tj(4), Tc(4), T_sup, supply pipe buffer (13), return pipe buffer (13).
+- State (33): Tj(4), Tc(4), T_sup, supply pipe cells (12), return pipe cells (12).
 
 ## Equations
 1. Pump: H = H0 w^2 - a m^2. Branch: K_i = kr + kvf / u_i^2. Parallel branches share header dp: m_i = sqrt(dp / K_i), Keq = 1/(sum K_i^-1/2)^2, m = w sqrt(H0 / (a + kc + Keq)).
@@ -15,25 +15,30 @@ Single-phase direct-to-chip loop: 4 racks on one CDU. dt = 1 s. Parameters and t
 4. Rack lumps: Cj dTj/dt = Q - (Tj - Tc)/R(m_i); Cc dTc/dt = (Tj - Tc)/R(m_i) - m_i cp (Tc - T_in); R(m) = R0 (mref/m)^0.8.
 5. Return mixing: T_ret = sum(m_i Tc_i) / sum(m_i).
 6. CDU HX, counterflow epsilon-NTU: 1/UA = (1/UA0)[0.5 (m_s/m_s,ref)^-0.8 + 0.5 (m_p/m_p,ref)^-0.8]; NTU = UA / C_min; outlet target T_s,out = T_ret,CDU - eps C_min (T_ret,CDU - T_fw) / C_s; first-order lag tau_hx (exact discretisation).
-7. Pipes: pure delays theta_sup, theta_ret (12 s each, flow-independent). Each pipe has round(theta/dt)+1 cells and its outlet is the mean of the two oldest, which centres the delay on theta.
+7. Pipes (decision D5): tanks in series, n = 12 well-mixed cells per pipe, (M/n) dT_j/dt = m (T_{j-1} - T_j). Mean transit time = M / m: 12 s each way at 9.6 kg/s, about 19 s at 6 kg/s. Implicit (backward Euler) update, stable at any flow.
 8. Chiller proxy: q_hx / COP, COP = cop_a + cop_b (T_fw - 30).
 
-Integration: hydraulics algebraic; rack lumps explicit Euler with 2 sub-steps; inputs held over [t, t + dt).
+Integration: hydraulics algebraic; rack lumps explicit Euler, pipes implicit, HX lag exact, 2 sub-steps; inputs held over [t, t + dt).
+Coolant (decision D4): PG25, cp 3.95 kJ/(kg K), rho 1020 kg/m3 (sources in docs/parameters.md).
 
-## Verified (tests/test_plant.py, 19 checks)
-Flow split sums to total; equal header dp per branch; pump curve balance; equal valves give equal flows; opening one valve steals flow from the others; flow and power rise with speed; equal-% valve; R falls with flow; 0 <= eps <= 1 and second law; UA = UA0 at reference; steady-state energy balance (IT heat = HX heat to 1e-6); zero drift at equilibrium; rate and range limits; exact 24 s loop delay; dt = 1 s within 0.15 K of a dt = 0.125 s reference over a 90 C transient; rack time constant 8-40 s (measured 21 s); 60 s linear prediction within 5 % (measured 3 %); no hidden state in measurements.
+## Verified (tests/test_plant.py, 23 checks)
+Flow split sums to total; equal header dp per branch; pump curve balance; equal valves give equal flows; opening one valve steals flow from the others; flow and power rise with speed; equal-% valve; R falls with flow; 0 <= eps <= 1 and second law; UA = UA0 at reference; steady-state energy balance (IT heat = HX heat to 1e-6); zero drift at equilibrium; rate and range limits; mean pipe transit = mass / flow at three flows; loop delay grows when the pump slows; almost nothing arrives in the first half of the transit time; dt = 1 s within 0.15 K of a dt = 0.125 s reference over a 90 C transient; rack time constant 8-40 s (measured 21 s); 60 s linear prediction within 5 % (measured 3 %); no hidden state in measurements.
 
 ## Simplifications to state in the paper
 - Lumped per rack, not per GPU; one temperature represents all GPUs in a rack.
-- Constant transport delays (a real delay is volume / flow and grows at low flow).
-- Water as coolant; no fluid property variation with temperature.
+- Pipes as tanks in series (captures flow-dependent delay and some front spreading; not a detailed pipe-flow model).
+- PG25 properties fixed at ~35 C; viscosity effects folded into the ASSUMED resistances.
 - Inherent valve characteristic, no valve authority; constant pump efficiency.
 - No heat loss from pipes; no dew-point or condensation model yet.
 
-## Open decisions
-- D1 (resolved 2026-12-04): all three strands in Python, one shared plant.
-- D2 (provisional 2026-12-04): 1800 s episodes at dt = 1 s for every scenario and controller. Still open: RL action repeat; MPC at 1 s or 5 s with hold.
-- D3: facility water temperature. A disturbance (current) or a 7th command (a supply set point)? With T_fw as a disturbance, controllers only trade pump energy against temperature, so energy differences will be small. Making it a command adds the larger chiller trade-off but also extends the scope beyond the CDU.
-- D4: coolant (water vs PG25) and a datasheet GPU limit in place of the assumed 85 C.
-- D5: flow-dependent transport delay (more realistic, harder for MPC).
-- D6: the operating objective. With the nominal commands no test scenario exceeds 85 C (worst peak 79.5 C), so "stay safe" alone is trivial. Proposed: minimise pump plus facility-pump energy subject to GPU lump temperature <= 85 C, which pushes every controller to run near the limit. The lean open-loop reference (constant pump speed 0.395, 80 C at nominal load) shows the tension: pump energy falls 6x but spikes reach 107 C. All three strands must use the same objective and weights.
+## Decisions (agreed 2026-12-05 unless noted; changing any of them means re-running the tuning scripts)
+- D1: all three strands in Python, one shared plant (2026-12-04).
+- D2: plant and harness at dt = 1 s, 1800 s episodes. PID acts every 1 s. MPC acts every 5 s and holds each command for 5 plant steps. RL uses action repeat 5 (one decision per 5 s). MPC and RL therefore decide at the same rate.
+- D3: facility water temperature stays a disturbance. Energy results are about pumping; safety and transients are the headline.
+- D4: coolant PG25 with cited properties. Rule for all parameters: cite a real value where one exists; label ASSUMED only plant-specific values nobody publishes, and cover those with +-20 % sensitivity runs in Phase 6.
+- D5: flow-dependent pipe delay (tanks in series), because the shared objective pushes every controller toward low flow, where a fixed delay would flatter lean operation.
+- D6: shared cost `analysis/cost.py` (pumping kWh + 0.01 per K s above the limit + 0.002 per unit travel), GPU limit 85 C. Provisional until co-authors and guide confirm.
+- D7: PID v1 kept and reported. PID v2 (temperature-based requests in the dp reset) added; the paper states that v2 was designed after seeing v1 fail the stuck-valve test. Both are tuned with the same budget on the same tuning set, which gains a stuck-valve case (different rack and time from the test case). v2 is validated on a new held-out stuck-valve scenario created and locked before any controller ran on it.
+
+## Still open
+- Ownership of the shared plant and harness among the co-authors; guide review of the spec (Phase 0 gate).

@@ -71,9 +71,12 @@ def make_forecast(mode: str, sc: Scenario, k: int, horizon: int, meas: dict):
 
 def simulate(controller: Controller, sc: Scenario, seed: int = 0, forecast: str = "persistence",
              horizon: int = 60, noise: bool = True, init_pos=NOMINAL_POS,
-             plant_overrides: dict | None = None) -> RunLog:
+             plant_overrides: dict | None = None, allow_heldout: bool = False) -> RunLog:
     """plant_overrides: true-plant parameters that differ from the design values (mismatch and
-    robustness tests). Controllers are never told; their Context still carries the design values."""
+    robustness tests). Controllers are never told; their Context still carries the design values.
+    allow_heldout: held-out scenarios run only when this is True (final evaluation only)."""
+    if sc.split == "heldout" and not allow_heldout:
+        raise PermissionError(f"{sc.name} is a locked held-out scenario; only the final report may run it")
     p = values(plant_overrides)                     # fresh copy: faults never leak between runs
     pl = Plant(params=p, dt=sc.dt)
     rng = np.random.default_rng([sc.seed, seed])    # sensor noise stream

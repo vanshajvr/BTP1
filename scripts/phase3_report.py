@@ -1,8 +1,12 @@
-"""Phase 3 report: the FROZEN PID (configs/pid.json) on the test and OOD scenarios, beside the open-loop
-references. Three sensor-noise seeds per scenario. Writes results/phase3_pid.md and figures/phase3_pid.png.
-Run only after the config is frozen; never re-tune after reading this.
+"""Phase 3 report: frozen PID versions beside the open-loop references, on test, OOD and (once every
+PID version is frozen) the locked held-out scenario. Three sensor-noise seeds per scenario.
+
+Writes results/phase3_pid.md, figures/phase3_pid.png, and appends to docs/heldout_log.md every time the
+held-out scenario is run (that file is committed, so the history shows when held-out data was first used).
+Never re-tune after reading this.
 """
 from pathlib import Path
+import datetime as dt
 import sys
 
 import matplotlib
@@ -15,73 +19,94 @@ sys.path.insert(0, str(ROOT))
 from analysis.cost import episode_cost  # noqa: E402
 from analysis.metrics import compute  # noqa: E402
 from controllers.baselines import Constant, LeanConstant, MaxCooling  # noqa: E402
-from controllers.pid import CDUPID  # noqa: E402
+from controllers.pid import CONFIG_DIR, VERSIONS, CDUPID  # noqa: E402
 from sim import scenarios as S  # noqa: E402
 from sim.run_sim import simulate  # noqa: E402
 
 SEEDS = (0, 1, 2)
-BLUE, GREY, LIGHT, RED = "#2a78d6", "#6f6f68", "#b9b9b1", "#c0392b"
+COLORS = {"pid_v2": "#2a78d6", "pid_v1": "#e07b39", "open_loop_lean": "#6f6f68", "max_cooling": "#c9c9c2"}
+RED = "#c0392b"
 
 
 def main():
-    scen = S.test_set() + S.ood_set()
-    ctrls = {"pid": CDUPID, "open_loop_lean": LeanConstant, "open_loop_nominal": Constant, "max_cooling": MaxCooling}
+    frozen = [v for v in VERSIONS if (CONFIG_DIR / f"pid_{v}.json").exists()]
+    run_heldout = set(frozen) == set(VERSIONS)
+    scen = S.test_set() + S.ood_set() + (S.heldout_set() if run_heldout else [])
+    ctrls = {f"pid_{v}": (lambda v=v: CDUPID(version=v)) for v in frozen}
+    ctrls.update({"open_loop_lean": LeanConstant, "open_loop_nominal": Constant, "max_cooling": MaxCooling})
+
     rows, keep = [], {}
     for sc in scen:
-        for name, C in ctrls.items():
+        for name, make in ctrls.items():
             ms = []
             for seed in SEEDS:
-                lg = simulate(C(), sc, seed=seed)
+                lg = simulate(make(), sc, seed=seed, allow_heldout=sc.split == "heldout")
                 ms.append(compute(lg))
                 if seed == 0:
                     keep[sc.name, name] = lg
-            rows.append(dict(
-                scenario=sc.name, split=sc.split, controller=name,
-                J=np.mean([episode_cost(m) for m in ms]), J_min=min(episode_cost(m) for m in ms),
-                J_max=max(episode_cost(m) for m in ms),
-                peak_T=max(m["peak_T"] for m in ms), mean_T=np.mean([m["mean_T"] for m in ms]),
-                Ks_above=np.mean([m["Ks_above"] for m in ms]),
-                E_pump=np.mean([m["E_pump_kWh"] + m["E_fw_pump_kWh"] for m in ms]),
-                travel=np.mean([m["travel_pump"] + m["travel_primary"] + m["travel_racks"] for m in ms]),
-                ms_p95=max(m["compute_ms_p95"] for m in ms)))
-    head = ["scenario", "controller", "J (mean)", "J range", "peak T (C)", "mean T (C)", "K s above",
+            Js = [episode_cost(m) for m in ms]
+            rows.append(dict(scenario=sc.name, split=sc.split, controller=name,
+                             J=np.mean(Js), J_min=min(Js), J_max=max(Js),
+                             peak_T=max(m["peak_T"] for m in ms), mean_T=np.mean([m["mean_T"] for m in ms]),
+                             Ks_above=np.mean([m["Ks_above"] for m in ms]),
+                             E_pump=np.mean([m["E_pump_kWh"] + m["E_fw_pump_kWh"] for m in ms]),
+                             travel=np.mean([m["travel_pump"] + m["travel_primary"] + m["travel_racks"] for m in ms]),
+                             ms_p95=max(m["compute_ms_p95"] for m in ms)))
+    if run_heldout:
+        with open(ROOT / "docs" / "heldout_log.md", "a") as f:
+            for h in S.heldout_set():
+                f.write(f"- {dt.datetime.now().isoformat(timespec='seconds')}: `{h.name}` run with "
+                        f"{', '.join(ctrls)} (seeds {SEEDS}), fingerprint {S.scenario_fingerprint(h)[:16]}...\n")
+
+    head = ["scenario", "split", "controller", "J (mean)", "J range", "peak T (C)", "mean T (C)", "K s above",
             "pumping kWh", "travel", "p95 ms"]
     md = ["| " + " | ".join(head) + " |", "|" + " --- |" * len(head)]
     for r in rows:
-        md.append(f"| {r['scenario']} | {r['controller']} | {r['J']:.3f} | {r['J_min']:.3f}-{r['J_max']:.3f} | "
-                  f"{r['peak_T']:.1f} | {r['mean_T']:.1f} | {r['Ks_above']:.1f} | {r['E_pump']:.3f} | "
-                  f"{r['travel']:.1f} | {r['ms_p95']:.3f} |")
-    tot = {n: sum(r["J"] for r in rows if r["controller"] == n and r["split"] == "test") for n in ctrls}
-    viol = {n: sum(r["Ks_above"] > 0 for r in rows if r["controller"] == n) for n in ctrls}
-    summary = "\n".join(f"- `{n}`: total J over the 8 test scenarios {tot[n]:.2f}; scenarios with any overshoot "
-                        f"{viol[n]} of {len(scen)}" for n in ctrls)
+        md.append(f"| {r['scenario']} | {r['split']} | {r['controller']} | {r['J']:.3f} | {r['J_min']:.3f}-"
+                  f"{r['J_max']:.3f} | {r['peak_T']:.1f} | {r['mean_T']:.1f} | {r['Ks_above']:.1f} | "
+                  f"{r['E_pump']:.3f} | {r['travel']:.1f} | {r['ms_p95']:.3f} |")
+    lines = []
+    for n in ctrls:
+        mine = [r for r in rows if r["controller"] == n]
+        lines.append(f"- `{n}`: J summed over the 8 test scenarios {sum(r['J'] for r in mine if r['split'] == 'test'):.2f}; "
+                     f"scenarios with any overshoot {sum(r['Ks_above'] > 0 for r in mine)} of {len(scen)}; "
+                     f"median pumping {np.median([r['E_pump'] for r in mine]):.3f} kWh per 30 min")
     (ROOT / "results").mkdir(exist_ok=True)
     (ROOT / "results" / "phase3_pid.md").write_text(
-        "# Phase 3: frozen PID on test + OOD (3 noise seeds)\n\nPlaceholder plant parameters. J = shared cost "
-        "(analysis/cost.py): pumping kWh + 0.01 per K s above 85 C + 0.002 per unit travel. "
-        "Peak T is the worst seed; other columns are seed means.\n\n" + summary + "\n\n" + "\n".join(md) + "\n")
+        "# Phase 3: frozen PID versions on test, OOD and held-out (3 noise seeds)\n\nPlaceholder plant parameters. "
+        "J = shared cost (analysis/cost.py). Peak T is the worst seed; other columns are seed means. "
+        "PID v2 was designed after PID v1 failed the stuck-valve test (decision D7).\n\n"
+        + "\n".join(lines) + "\n\n" + "\n".join(md) + "\n")
 
-    fig, ax = plt.subplots(3, 3, figsize=(15, 9), sharex=True, sharey=True)
+    n = len(scen)
+    cols = 3
+    fig, ax = plt.subplots(-(-n // cols), cols, figsize=(15, 3.1 * -(-n // cols)), sharex=True, sharey=True)
+    for a in ax.flat[n:]:
+        a.axis("off")
+    order = [c for c in ("max_cooling", "open_loop_lean", "pid_v1", "pid_v2") if c in ctrls]
     for a, sc in zip(ax.flat, scen):
-        for name, col, lw in (("max_cooling", LIGHT, 1.0), ("open_loop_lean", GREY, 1.0), ("pid", BLUE, 1.6)):
+        for name in order:
             lg = keep[sc.name, name]
-            a.plot(lg["t"], lg["T_gpu"].max(axis=1), color=col, lw=lw, label=name)
+            a.plot(lg["t"], lg["T_gpu"].max(axis=1), color=COLORS[name], lw=1.6 if name.startswith("pid") else 1.0,
+                   label=name)
+        for e in sc.events:
+            a.axvline(e.t, color=RED, lw=0.8, ls=":")
         a.axhline(85, color=RED, lw=1, ls="--")
-        j = {n: next(r["J"] for r in rows if r["scenario"] == sc.name and r["controller"] == n)
-             for n in ("pid", "open_loop_lean")}
-        a.set_title(f"{sc.name}   J: pid {j['pid']:.2f}, lean {j['open_loop_lean']:.2f}", fontsize=9.5, loc="left")
-        a.set_ylim(40, 110)
+        js = ", ".join(f"{c.replace('open_loop_', '')} {next(r['J'] for r in rows if r['scenario'] == sc.name and r['controller'] == c):.2f}"
+                       for c in order if c != "max_cooling")
+        a.set_title(f"{sc.name}  J: {js}", fontsize=8.5, loc="left")
+        a.set_ylim(40, 120)
         a.grid(alpha=0.25)
-    ax[0, 0].legend(frameon=False, fontsize=8, loc="lower right")
+    ax.flat[0].legend(frameon=False, fontsize=8, loc="lower right")
     for a in ax[:, 0]:
         a.set_ylabel("Hottest GPU lump (C)")
     for a in ax[-1]:
         a.set_xlabel("Time (s)")
-    fig.suptitle("Phase 3: frozen PID (blue) holds the GPUs near its setpoint on lean pumping; red dashed = 85 C limit",
-                 fontsize=11, x=0.01, ha="left")
+    fig.suptitle("Phase 3: PID v1 (orange) and v2 (blue) against open-loop references. Red dashed = 85 C limit, "
+                 "red dotted = fault", fontsize=11, x=0.01, ha="left")
     fig.tight_layout()
     fig.savefig(ROOT / "figures" / "phase3_pid.png", dpi=100)
-    print(summary)
+    print("\n".join(lines))
     print("\n".join(md))
 
 
