@@ -33,13 +33,16 @@ def scenario_doc():
              "| Parameter | Range |", "| --- | --- |"]
     lines += [f"| `{k}` | {lo:g} to {hi:g} |" for k, (lo, hi) in S.RANDOMIZATION.items()]
     lines += ["", "## Fixed scenarios", "", "| Name | Split | Seed | Faults | Parameters |", "| --- | --- | --- | --- | --- |"]
-    for s in S.all_fixed():
+    for s in S.all_fixed() + S.heldout_set():
         ev = "; ".join(f"{e.kind} at {e.t:g} s" + (f" ({e.value:g})" if e.kind == "pump_degrade" else f" (actuator {e.index})")
                        for e in s.events) or "none"
         meta = ", ".join(f"{k}={v:g}" if isinstance(v, float) else f"{k}={v}" for k, v in s.meta.items())
         lines.append(f"| `{s.name}` | {s.split} | {s.seed} | {ev} | {meta} |")
     lines += ["", "OOD axes outside the training ranges: burst_high 135 > 120 kW, burst_period 40 < 60 s, "
-              "T_fw 36 > 34 C, pump_degradation 0.20 > 0.10 (checked in tests/test_sim.py).", ""]
+              "T_fw 36 > 34 C, pump_degradation 0.20 > 0.10 (checked in tests/test_sim.py).", "",
+              "Held-out (decision D7): `heldout_stuck_valve_bursts` was created and fingerprint-locked on 2026-12-05 "
+              "before any controller ran on it; `simulate` refuses it unless `allow_heldout=True`. Its runs are "
+              "logged in docs/heldout_log.md.", ""]
     (ROOT / "docs" / "scenarios.md").write_text("\n".join(lines))
 
 

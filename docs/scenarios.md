@@ -29,6 +29,7 @@ Rule: tune PID, weight MPC and train RL on the tuning scenarios and on `sample_t
 | `tune_ramp` | tuning | 14 | none | base_load=105, T_fw=30 |
 | `tune_hot_water` | tuning | 15 | none | base_load=100, T_fw=32 |
 | `tune_pump` | tuning | 16 | pump_degrade at 600 s (0.05) | base_load=100, pump_degradation=0.05, T_fw=30 |
+| `tune_stuck_valve` | tuning | 17 | stick at 450 s (actuator 2) | base_load=100, spike_rel=0.45, spike_dur=350, T_fw=30, rack=0, stuck_rack=0 |
 | `test_nominal` | test | 101 | none | base_load=100, T_fw=30, noise_scale=1 |
 | `test_spike` | test | 102 | none | base_load=100, spike_rel=0.55, spike_dur=400, T_fw=30, rack=2 |
 | `test_bursts` | test | 103 | none | burst_low=50, burst_high=118, burst_period=90, burst_duty=0.6, T_fw=30, noise_scale=1 |
@@ -38,5 +39,8 @@ Rule: tune PID, weight MPC and train RL on the tuning scenarios and on `sample_t
 | `test_pump` | test | 107 | pump_degrade at 500 s (0.08) | base_load=100, pump_degradation=0.08, T_fw=30 |
 | `test_stuck_valve` | test | 108 | stick at 300 s (actuator 3) | base_load=100, spike_rel=0.5, spike_dur=400, T_fw=30, rack=1, stuck_rack=1 |
 | `ood_hot_fast_bursts` | ood | 201 | pump_degrade at 900 s (0.2) | burst_low=40, burst_high=135, burst_period=40, burst_duty=0.6, T_fw=36, noise_scale=1, pump_degradation=0.2 |
+| `heldout_stuck_valve_bursts` | heldout | 301 | stick at 1000 s (actuator 5) | burst_low=55, burst_high=112, burst_period=120, burst_duty=0.5, T_fw=30, noise_scale=1, stuck_rack=3 |
 
 OOD axes outside the training ranges: burst_high 135 > 120 kW, burst_period 40 < 60 s, T_fw 36 > 34 C, pump_degradation 0.20 > 0.10 (checked in tests/test_sim.py).
+
+Held-out (decision D7): `heldout_stuck_valve_bursts` was created and fingerprint-locked on 2026-12-05 before any controller ran on it; `simulate` refuses it unless `allow_heldout=True`. Its runs are logged in docs/heldout_log.md.

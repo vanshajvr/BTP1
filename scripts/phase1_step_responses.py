@@ -51,7 +51,7 @@ def main():
         a.set_title(title, fontsize=11, loc="left")
         a = ax[1, c]
         a.plot(t, tsup, color=blue, lw=1.8)
-        a.axvline(T_STEP + 24, color=grey, ls=":", lw=1)
+        a.axvline(T_STEP + 24, color=grey, ls=":", lw=1)   # nominal round trip; longer at lower flow (D5)
         a = ax[2, c]
         a.plot(t, m1, color=blue, lw=1.8, label="Rack 1 flow")
         a2 = a.twinx()
@@ -68,8 +68,8 @@ def main():
     for c in range(4):
         ax[2, c].set_xlabel("Time (s)")
     ax[0, 0].legend(frameon=False, fontsize=9)
-    ax[1, 0].text(T_STEP + 26, ax[1, 0].get_ylim()[0], " step + 24 s loop delay", fontsize=8, color=grey, va="bottom")
-    fig.suptitle("Phase 1: open-loop step responses from nominal (placeholder parameters, dt = 1 s)",
+    ax[1, 0].text(T_STEP + 26, ax[1, 0].get_ylim()[0], " step + 24 s (nominal round trip)", fontsize=8, color=grey, va="bottom")
+    fig.suptitle("Phase 1: open-loop step responses from nominal (PG25, flow-dependent pipes, placeholder parameters, dt = 1 s)",
                  fontsize=13, x=0.01, ha="left")
     fig.tight_layout()
     out = Path(__file__).resolve().parents[1] / "figures" / "phase1_step_responses.png"

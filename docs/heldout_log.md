@@ -2,3 +2,4 @@
 
 The held-out scenario was created and locked (fingerprint checked by tests/test_sim.py) on 2026-12-05, in the commit before PID v2 was tuned. Every run of it is appended below by `scripts/phase3_report.py`. Before the first entry, no controller had been run on it.
 
+- 2026-12-05T12:24:21: `heldout_stuck_valve_bursts` run with pid_v1, pid_v2, open_loop_lean, open_loop_nominal, max_cooling (seeds (0, 1, 2)), fingerprint 613a0f1168f740c5...

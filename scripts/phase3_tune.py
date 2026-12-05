@@ -1,4 +1,4 @@
-"""Phase 3: tune the PID on the TUNING scenarios and freeze it in configs/pid.json.
+"""Phase 3: tune PID v1 or v2 on the TUNING scenarios and freeze it in configs/pid_<version>.json.
 
 Usage: python scripts/phase3_tune.py v1|v2   (make tune-pid tunes both, a few minutes each)
 Re-running reproduces the same file (fixed seed).

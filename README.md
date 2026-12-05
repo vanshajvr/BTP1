@@ -1,16 +1,16 @@
 # BTP: PID vs MPC vs RL for AI data-centre liquid cooling
 
-Shared Python plant for the three controller strands: a 4-rack direct-to-chip loop on one CDU. Status: **Phases 1-3 done** (plant; harness, scenarios, metrics; frozen PID v1). Next: Phase 4 (MPC) and Phase 5 (RL). Every parameter is still a placeholder (`docs/parameters.md`).
+Shared Python plant for the three controller strands: a 4-rack direct-to-chip loop on one CDU. Status: **Phases 1-3 done** (plant; harness, scenarios, metrics; frozen PID v1 and v2). Next: Phase 4 (MPC) and Phase 5 (RL). Agreed decisions D1-D7: `docs/model_spec.md`. Every parameter is still a placeholder (`docs/parameters.md`).
 
 ## Setup
 ```
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-make test      # 60 checks (plant, harness and metrics, PID), about 15 s
+make test      # 75 checks (plant, harness and metrics, PID), about 20 s
 make phase1    # figures/phase1_step_responses.png
 make phase2    # open-loop references on test + OOD: results/, figures/, docs/scenarios.md
-make tune-pid  # re-run the PID tuning (tuning set only, ~2 min); rewrites configs/pid.json
-make phase3    # frozen PID on test + OOD: results/phase3_pid.md, figures/phase3_pid.png
+make tune-pid  # re-run PID v1 and v2 tuning (tuning set only, ~3 min); rewrites configs/pid_v1.json, pid_v2.json
+make phase3    # frozen PIDs on test, OOD and the locked held-out case: results/phase3_pid.md, figures/phase3_pid.png
 make params    # regenerate docs/parameters.md
 ```
 
@@ -42,7 +42,7 @@ class MyPID(Controller):
 for sc in S.tuning_set():            # tune here only
     print(compute(simulate(MyPID(), sc, seed=0, forecast="persistence")))
 ```
-Report `S.test_set()` and `S.ood_set()` only. RL trains on `S.sample_training(rng)`, which stays inside `S.RANDOMIZATION`; the OOD case is outside it (tested).
+Report `S.test_set()` and `S.ood_set()` only. `S.heldout_set()` is locked: `simulate` refuses it unless `allow_heldout=True` (final evaluations only, logged in `docs/heldout_log.md`). RL trains on `S.sample_training(rng)`, which stays inside `S.RANDOMIZATION`; the OOD case is outside it (tested).
 
 ## Layout
 - `plant/params.py`: every parameter with unit and source
@@ -54,7 +54,7 @@ Report `S.test_set()` and `S.ood_set()` only. RL trains on `S.sample_training(rn
 - `sim/run_sim.py`: closed-loop harness (sensor noise, forecasts, faults, logging)
 - `analysis/metrics.py`: peak and overshoot, time above limit, rainflow thermal cycles, energy, actuator travel, compute time
 - `controllers/baselines.py`: open-loop references (nominal, lean, max cooling)
-- `controllers/pid.py`, `controllers/pid_tuning.py`, `configs/pid.json`: PID baseline, tuning procedure, frozen config (see `docs/pid.md`)
+- `controllers/pid.py`, `controllers/pid_tuning.py`, `configs/pid_v1.json`, `configs/pid_v2.json`: PID baseline v1 and v2, tuning procedure, frozen configs (see `docs/pid.md`)
 - `analysis/cost.py`: the one cost shared by PID tuning, the MPC objective and the RL reward
 - `tests/test_plant.py`, `tests/test_sim.py`, `tests/test_pid.py`: Phase 1-3 gate checks
 - `docs/model_spec.md`: equations, simplifications, open decisions
